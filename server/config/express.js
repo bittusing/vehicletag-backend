@@ -31,6 +31,9 @@ const allowedOrigins = (config.allowedOrigins && config.allowedOrigins.length > 
       // 'https://vehicletagdashboard.vercel.app'
     ];
 
+// The server's own origin (e.g. the public scan page posting its message form to itself) is always allowed
+const ownOrigins = [config.publicBaseUrl].filter(Boolean).map((u) => u.replace(/\/+$/, ''));
+
 module.exports = function (app) {
   // Security headers
   app.use(helmet({
@@ -42,10 +45,11 @@ module.exports = function (app) {
     origin: function (origin, callback) {
       // allow requests with no origin like mobile apps or curl
       if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) {
+      if (allowedOrigins.includes(origin) || ownOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error('Not allowed by CORS'));
+      // not allowed: omit CORS headers (browser blocks it) instead of crashing the request with a stack trace
+      return callback(null, false);
     },
     credentials: true,
   }));
