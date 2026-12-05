@@ -55,8 +55,7 @@ exports.validateCreateAdmin = {
         email: Joi.string().email().required(),
         phone: Joi.string().pattern(/^[+]?[\d\s-]{7,15}$/).required(),
         password: Joi.string().required(),
-        role: Joi.string().valid('Super Admin', 'Support Admin', 'Admin', 'Tutor', 'Employee',
-            'HR', 'Finance', 'Project Manager', 'Sales').required(),
+        role: Joi.string().valid(...require('../../config/permissions').STAFF_ROLES).required(),
         isActive: Joi.boolean().required(),
     })
 };
@@ -104,8 +103,7 @@ exports.validateLoginEmailPassword = {
 
 exports.validateGetRoleWiseUserList = {
     params: Joi.object({
-        role: Joi.string().valid('Super Admin', 'Support Admin', 'Admin', 'Tutor', 'Employee',
-            'HR', 'Finance', 'Project Manager', 'Sales').required(),
+        role: Joi.string().valid(...require('../../config/permissions').STAFF_ROLES).required(),
     })
 };
 

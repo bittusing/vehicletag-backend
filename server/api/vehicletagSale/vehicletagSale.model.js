@@ -36,7 +36,7 @@ const VehicleTagSaleSchema = new Schema(
     
     salesPersonRole: {
       type: String,
-      enum: ['Affiliate', 'Support Admin','Admin','Super Admin'],
+      enum: ['Affiliate', 'Support Admin', 'Admin', 'Super Admin', 'Operations Manager', 'Sales Manager', 'Accountant'],
       required: true,
     },
     

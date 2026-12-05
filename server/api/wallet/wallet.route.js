@@ -29,21 +29,21 @@ router.post(
 
 router.get(
     base + '/wallet/:userId',
-    authService.isAuthenticated({ role: adminRoles }),
+    authService.isAuthenticated({ permission: 'wallet:read' }),
     walletController.getUserWallet
 );
 
 router.patch(
     base + '/wallet/transaction/:transactionId',
     joiValidate(validateTransactionStatus),
-    authService.isAuthenticated({ role: adminRoles }),
+    authService.isAuthenticated({ permission: 'wallet:edit' }),
     walletController.updateTransactionStatus
 );
 
 router.post(
     base + '/wallet/manual-credit',
     joiValidate(validateManualCredit),
-    authService.isAuthenticated({ role: adminRoles }),
+    authService.isAuthenticated({ permission: 'wallet:write' }),
     walletController.createManualCredit
 );
 

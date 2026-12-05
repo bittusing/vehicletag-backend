@@ -101,7 +101,7 @@ const renderTagPage = async (req, res) => {
         dashboardUrl: config.support.dashboardUrl,
         orderUrl: config.support.orderUrl,
         shopUrl: config.support.shopUrl,
-        email: config.support.email || 'hello@vehicletag.in',
+        email: config.support.email || 'demo@gmail.com',
       },
       brandName: config.brandName || 'VehicleTag',
     },

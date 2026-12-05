@@ -16,7 +16,7 @@ const base = '/v1';
 router.get(
     base + '/qr/saleList',
    // joiValidate(validateGenerateBulk),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'sales:read' }),
     vehicletagSaleController.saleList
 );
 
@@ -24,14 +24,14 @@ router.get(
 router.post(
     base + '/qr/saleCreate',
    joiValidate(validateSaleCreate),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'sales:write' }),
     vehicletagSaleController.saleCreate
 );
 
 router.put(
     base + '/true/qr/saleUpdate/:id',
     joiValidate(validateSaleUpdate),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'sales:edit' }),
     vehicletagSaleController.saleUpdate
 );
 
@@ -39,7 +39,7 @@ router.put(
 router.get(
     base + '/qr/tagVarify/:tagId',
     //joiValidate(validateSaleList),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'sales:read' }),
     vehicletagSaleController.tagVarify
 );
 
@@ -48,7 +48,7 @@ router.get(
 router.get(
     base + '/qr/saleDetail/:id',
     //joiValidate(validateSaleList),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'sales:read' }),
     vehicletagSaleController.saleDetail
 );
 

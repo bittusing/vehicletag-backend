@@ -18,8 +18,8 @@ router.post(base + '/partner/apply', rateLimit.rateLimitByIp(5, 60), joiValidate
 router.get(base + '/partner/me', authService.isAuthenticated({ role: ['Affiliate'] }), controller.me);
 
 // Admin
-router.get(base + '/admin/partner-applications', authService.isAuthenticated({ role: adminRoles }), controller.adminList);
-router.post(base + '/admin/partner-applications/:id/approve', joiValidate(validateApprove), authService.isAuthenticated({ role: adminRoles }), controller.approve);
-router.post(base + '/admin/partner-applications/:id/reject', joiValidate(validateReject), authService.isAuthenticated({ role: adminRoles }), controller.reject);
+router.get(base + '/admin/partner-applications', authService.isAuthenticated({ permission: 'partners:read' }), controller.adminList);
+router.post(base + '/admin/partner-applications/:id/approve', joiValidate(validateApprove), authService.isAuthenticated({ permission: 'partners:edit' }), controller.approve);
+router.post(base + '/admin/partner-applications/:id/reject', joiValidate(validateReject), authService.isAuthenticated({ permission: 'partners:edit' }), controller.reject);
 
 module.exports = router;

@@ -125,47 +125,7 @@ exports.list = async (query, user) => {
     }
 };
 
-exports.getSummary = async (query, user) => {
-    try {
-        const [totalTags, activeTags, archivedTags, messageCounts, userCount] = await Promise.all([
-            VehicleTag.countDocuments(),
-            VehicleTag.countDocuments({ status: 'activated' }),
-            VehicleTag.countDocuments({ status: 'archived' }),
-            VehicleTag.aggregate([
-                {
-                    $lookup: {
-                        from: 'vehicletagmessages',
-                        localField: '_id',
-                        foreignField: 'tag',
-                        as: 'messages',
-                    },
-                },
-                { $unwind: '$messages' },
-                {
-                    $group: {
-                        _id: null,
-                        total: { $sum: 1 },
-                        lastMessageAt: { $max: '$messages.createdAt' },
-                    },
-                },
-            ]),
-            VehicleTagUser.countDocuments({ isActive: true }),
-        ]);
-
-        const messagesSummary = messageCounts[0] || { total: 0, lastMessageAt: null };
-
-        return {
-            totalTags,
-            activeTags,
-            archivedTags,
-            totalMessages: messagesSummary.total,
-            lastMessageAt: messagesSummary.lastMessageAt,
-            activeUsers: userCount,
-        };
-    } catch (error) {
-        throw new Error(error.message);
-    }
-};
+exports.getSummary = (query, user) => require('./dashboard.service').getSummary(query, user);
 
 exports.updateStatus = async (body, user) => {
     try {
@@ -347,7 +307,7 @@ exports.confirmActivation = async (body, user) => {
             if (user.role === 'Affiliate') {
                 /// if affiliate hai then we hi sale kiya hoga 
                 salesPersonId = user._id;
-            } else if (user.role === 'Support Admin' || user.role === 'Admin' || user.role === 'Super Admin') {
+            } else if (require('../../config/permissions').STAFF_ROLES.includes(user.role)) {
                 if (tag?.assignedTo) {
                     ///// agar admin hai then wo assign use ka sale activate 
                     // kr rha hoga means assign hi sale kiya hoga

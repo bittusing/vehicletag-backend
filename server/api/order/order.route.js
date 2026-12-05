@@ -22,8 +22,8 @@ router.get(base + '/shop/orders/track', rateLimit.rateLimitByIp(15, 60), control
 router.post(base + '/shop/webhook/razorpay', controller.webhook);
 
 // ---- Admin ----
-router.get(base + '/admin/orders', authService.isAuthenticated({ role: adminRoles }), controller.adminList);
-router.patch(base + '/admin/orders/:id', joiValidate(validateFulfilment), authService.isAuthenticated({ role: adminRoles }), controller.adminUpdate);
+router.get(base + '/admin/orders', authService.isAuthenticated({ permission: 'orders:read' }), controller.adminList);
+router.patch(base + '/admin/orders/:id', joiValidate(validateFulfilment), authService.isAuthenticated({ permission: 'orders:edit' }), controller.adminUpdate);
 
 // ---- Partner ----
 router.get(base + '/partner/orders', authService.isAuthenticated({ role: ['Affiliate'] }), controller.partnerOrders);

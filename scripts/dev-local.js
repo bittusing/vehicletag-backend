@@ -27,7 +27,6 @@ const { MongoMemoryReplSet } = require('mongodb-memory-server');
     MONGO_URI: rs.getUri('vehicletag'),
     NODE_ENV: 'development',
     PORT: port,
-    PAYMENT_PROVIDER: 'mock',
     S3_BUCKET: '',
     S3_ACCESS_KEY_ID: '',
     S3_SECRET_ACCESS_KEY: '',

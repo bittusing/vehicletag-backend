@@ -2,7 +2,7 @@
 
 const Joi = require('joi');
 
-const phone = Joi.string().pattern(/^[+]?[\d\s-]{10,15}$/);
+const phone = Joi.string().pattern(/^[6-9]\d{9}$/).messages({ 'string.pattern.base': 'Enter a valid 10-digit Indian mobile number' });
 
 exports.validateApply = {
   body: Joi.object({

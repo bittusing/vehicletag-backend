@@ -27,12 +27,14 @@ const UserSchema = new Schema({
   role: {
     type: String,
     required: true,
-    enum: ['Super Admin', 'Admin', 'User', 'Affiliate','Support Admin'],
+    enum: ['Super Admin', 'Admin', 'Operations Manager', 'Sales Manager', 'Accountant', 'Support Admin', 'Affiliate', 'User'],
     default: 'User'
   },
   profilePic: {
     type: String
   },
+  department: { type: mongoose.Schema.Types.ObjectId, ref: 'Department' },
+  designation: { type: String, trim: true },
   deviceInfo: {
      type: Object,
      required: false
@@ -155,6 +157,15 @@ UserSchema.pre('validate', function (next) {
     return next(new Error('Either email or phone is required.'));
   }
   next();
+});
+
+// Never leak credentials / secrets in API responses
+UserSchema.set('toJSON', {
+  transform: (_doc, ret) => {
+    delete ret.hashedPassword; delete ret.hashSalt; delete ret.otp; delete ret.otpExpiry;
+    delete ret.resetPasswordToken; delete ret.googleToken;
+    return ret;
+  },
 });
 
 // Enforce uniqueness only when the field is present and not empty

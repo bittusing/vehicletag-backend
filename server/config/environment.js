@@ -49,11 +49,11 @@ module.exports = {
   emergencyNumber: env.EMERGENCY_NUMBER || '112',
   support: {
     helpUrl: env.SUPPORT_HELP_URL || '',
-    whatsapp: env.SUPPORT_WHATSAPP_URL || '',
+    whatsapp: env.SUPPORT_WHATSAPP_URL || 'https://wa.me/919315857918',
     dashboardUrl: env.SUPPORT_DASHBOARD_URL || '',
     orderUrl: env.SUPPORT_ORDER_URL || '',
     shopUrl: env.SUPPORT_SHOP_URL || '',
-    email: env.SUPPORT_EMAIL || '',
+    email: env.SUPPORT_EMAIL || 'demo@gmail.com',
   },
   qr: {
     storage: env.QR_STORAGE_DRIVER || '',

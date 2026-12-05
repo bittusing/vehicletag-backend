@@ -2,8 +2,12 @@
 
 const Joi = require('joi');
 
-const phone = Joi.string().pattern(/^[+]?[\d\s-]{10,15}$/);
-const vehicleNo = Joi.string().trim().pattern(/^[A-Za-z0-9\s-]{4,15}$/);
+const phone = Joi.string().pattern(/^[6-9]\d{9}$/).messages({ 'string.pattern.base': 'Enter a valid 10-digit Indian mobile number' });
+// Indian registration: MH12AB1234 / DL1C1234 / BH-series 22BH1234AA (spaces and hyphens allowed)
+const vehicleNo = Joi.string().trim().custom((v, h) => {
+  const n = v.replace(/[\s-]/g, '').toUpperCase();
+  return /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/.test(n) || /^\d{2}BH\d{4}[A-Z]{1,2}$/.test(n) ? v : h.error('any.invalid');
+}).messages({ 'any.invalid': 'Enter a valid vehicle number, e.g. MH12 AB 1234' });
 
 exports.validateCreateOrder = {
   body: Joi.object({
@@ -21,7 +25,7 @@ exports.validateCreateOrder = {
       address: Joi.string().trim().min(5).max(250),
       city: Joi.string().trim().max(80),
       state: Joi.string().trim().max(80),
-      pincode: Joi.string().pattern(/^\d{6}$/),
+      pincode: Joi.string().pattern(/^[1-9]\d{5}$/).messages({ 'string.pattern.base': 'Enter a valid 6-digit pincode' }),
     }).default({}),
     referralCode: Joi.string().trim().max(20).allow('', null),
   }),

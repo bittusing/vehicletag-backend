@@ -225,7 +225,7 @@ exports.refresh = async (body, refreshToken) => {
   }
 }
 
-exports.isAuthenticated = ({ skipAuth, role = null, logout }) => {
+exports.isAuthenticated = ({ skipAuth, role = null, permission = null, logout }) => {
   return async (req, res, next) => {
     try {
         let token = req.headers.authorization
@@ -246,10 +246,14 @@ exports.isAuthenticated = ({ skipAuth, role = null, logout }) => {
         let userObj = await userService.findOne(userQuery);
         if (!userObj) throw "Unauthorized!"
         
-        // Check role if provided
-        if (role && Array.isArray(role)) {
-            if (!role.includes(userObj.role)) {
-                throw "Your are not authorized to access this resource!";
+        if (userObj.isActive === false) throw "Your account is deactivated. Contact the administrator.";
+
+        // Allowed if the role is listed, or the role holds the module permission (e.g. 'orders:read')
+        if ((role && Array.isArray(role)) || permission) {
+            const byRole = Array.isArray(role) && role.includes(userObj.role);
+            const byPerm = permission && require('../../config/permissions').hasPermission(userObj.role, permission);
+            if (!byRole && !byPerm) {
+                throw "You are not authorized to access this resource!";
             }
         }
         

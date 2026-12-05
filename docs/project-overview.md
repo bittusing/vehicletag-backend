@@ -207,3 +207,24 @@ Remember to route all network requests through a central service or custom hook 
 This document should provide enough context for handing over the project or building a dashboard that integrates the available REST endpoints.
 
 
+
+## Online store, partners and team (added)
+
+| Area | Where | Notes |
+|---|---|---|
+| Web shop & orders | `server/api/order/` | Public `GET /v1/shop/products`, `POST /v1/shop/orders`, `POST /v1/shop/orders/verify`, `GET /v1/shop/orders/track`, Razorpay webhook. Paid orders auto-create the owner, allocate a tag and activate it. Partner referral creates a commission sale. |
+| Payments | `server/api/payment/gateway.js` | Razorpay (orders API + HMAC verify). With no keys the shop reports `paymentEnabled:false` and refuses orders. `PAYMENT_PROVIDER=mock` is for local tests only and is refused in production. |
+| Partners | `server/api/partner/` | Public application form, admin approve/reject (creates the Affiliate login + referral code), `GET /v1/partner/me`. |
+| Enquiries | `server/api/enquiry/` | Contact form storage + admin list/status. |
+| Team & access | `server/api/staff/`, `server/config/permissions.js` | Departments, employees and ready-made roles. Permissions per module: read / write / edit. Routes use `isAuthenticated({ permission: 'orders:read' })`. |
+| Dashboard | `server/api/vehicletag/dashboard.service.js` | Real totals for admins; partners only see their own data. |
+| Owner alerts | `server/api/notification/` | SMS through Twilio when `SMS_PROVIDER=twilio`, otherwise logged. |
+
+### Roles
+Super Admin (everything) · Admin · Operations Manager · Sales Manager · Accountant · Support Admin (shown as "Support Executive") · Affiliate (partner panel). Only a Super Admin can manage employees. Adding a custom-role builder later only needs the `ROLES` map to move into the database.
+
+### Local development
+`npm run dev:local` starts an in-memory MongoDB replica set (persisted in `.devdb`), seeds a Super Admin (`admin@vehicletag.in`) and a demo partner, and serves the API on port 4100.
+
+### Contact details
+Support WhatsApp/email shown on the scan page come from `SUPPORT_WHATSAPP_URL` and `SUPPORT_EMAIL`.

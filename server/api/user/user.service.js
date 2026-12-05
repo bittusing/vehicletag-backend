@@ -199,8 +199,7 @@ exports.createAdmin = async (reqBody, reqUser) => {
       throw new Error('Phone or email already exists');
     }
     // check if role is valid
-    if (!['Super Admin', 'Support Admin', 'Admin', 'Tutor', 'Employee',
-      'HR', 'Finance', 'Project Manager', 'Sales'].includes(role)) {
+    if (!require('../../config/permissions').STAFF_ROLES.includes(role)) {
       throw new Error('Invalid role');
     }
     const user = await UserModel.create({ name, email, phone, hashedPassword, role, isActive });
@@ -218,7 +217,7 @@ exports.loginEmailPassword = async (reqBody) => {
     const user = await UserModel.findOne({
       email: email, isActive: true,
       role: {
-        $in: ['Super Admin', 'Support Admin', 'Admin', 'Affiliate']
+        $in: [...require('../../config/permissions').STAFF_ROLES, 'Affiliate']
       }
     });
     if (!user) throw new Error('User not found');
@@ -253,6 +252,11 @@ exports.getRoleWiseUserList = async (role = '', reqUser) => {
 
 exports.getUserDetails = async (id, reqUser) => {
   try {
+    const { hasPermission } = require('../../config/permissions');
+    const isSelf = String(reqUser._id) === String(id);
+    if (!isSelf && !hasPermission(reqUser.role, 'partners:read') && !hasPermission(reqUser.role, 'staff:read')) {
+      throw new Error('You are not authorized to view this user');
+    }
     const user = await UserModel.findById(id);
     if (!user) throw new Error('User not found');
     return user;
@@ -262,14 +266,21 @@ exports.getUserDetails = async (id, reqUser) => {
 }
 
 exports.updateUserDetails = async (id, reqBody, reqUser) => {   
-  console.log('reqBody',reqBody);
   try {
-    if(reqBody.password){
-      reqBody.hashedPassword = await bcrypt.hash(reqBody.password, await bcrypt.genSalt(10));
+    const { hasPermission } = require('../../config/permissions');
+    const isSelf = String(reqUser._id) === String(id);
+    const canManage = hasPermission(reqUser.role, 'partners:edit') || hasPermission(reqUser.role, 'staff:edit');
+    if (!isSelf && !canManage) throw new Error('You are not authorized to update this user');
+    // Whitelist: role, email, department etc. can never be changed through this endpoint
+    const allowed = ['name', 'phone', 'address', 'city', 'state', 'pincode', 'profilePic', 'companyName'];
+    if (canManage && !isSelf) allowed.push('isActive', 'commissionPercentage');
+    const update = {};
+    for (const k of allowed) if (reqBody[k] !== undefined) update[k] = reqBody[k];
+    if (reqBody.password) {
+      if (String(reqBody.password).length < 8) throw new Error('Password must be at least 8 characters');
+      update.hashedPassword = await bcrypt.hash(reqBody.password, await bcrypt.genSalt(10));
     }
-    /// remove reqBody.password from reqBody 
-    delete reqBody.password;
-    const user = await UserModel.findByIdAndUpdate(id, {$set: reqBody}, { new: true });
+    const user = await UserModel.findByIdAndUpdate(id, {$set: update}, { new: true });
     if (!user) throw new Error('User not found');
     return user;
   } catch (error) {

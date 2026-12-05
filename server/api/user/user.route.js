@@ -40,7 +40,7 @@ router.put(base + '/user/update-profile',
 /////  super admin, support admin, admin, tutor,
 //  employee, hr, finance, project manager, sales, create api with password and email
 router.post(base + '/user/create-admin', 
- //   authService.isAuthenticated({role: ['Super Admin','Support Admin'] }),
+    authService.isAuthenticated({role: ['Super Admin'] }),
     joiValidate(validateCreateAdmin),
     controller.createAdmin); 
 
@@ -53,36 +53,35 @@ router.post(base + '/auth/login',
 
 //// get role wise user list   
 router.get(base + '/user/get-role-wise-user-list', 
-    authService.isAuthenticated({ role: ['Super Admin','Support Admin',
-        'Admin','Tutor','Employee','HR','Finance','Project Manager','Sales'] }),
+    authService.isAuthenticated({ permission: 'staff:read' }),
     // joiValidate(validateGetRoleWiseUserList),
     controller.getRoleWiseUserList); 
 
 //////// list of admin , support admin, super admin, affiliate  
 router.get(base + '/user/list-of-admin-support-admin-super-admin-affiliate-list',
-    authService.isAuthenticated({ role: ['Super Admin','Support Admin','Admin'] }),
+    authService.isAuthenticated({ permission: 'partners:read' }),
     controller.listOfAdminSupportAdminSuperAdminAffiliate);
 
 //////// Affiliate list with sales stats
 router.get(base + '/user/affiliate-list-with-stats',
-    authService.isAuthenticated({ role: ['Super Admin','Support Admin','Admin'] }),
+    authService.isAuthenticated({ permission: 'partners:read' }),
     // joiValidate(validateGetAffiliateListWithStats),
     controller.getAffiliateListWithStats);
 
 ////// create Affiliate user by admin or super admin or support admin
 router.post(base + '/user/create-affiliate-user',
-    authService.isAuthenticated({ role: ['Super Admin','Support Admin', 'Admin'] }),
+    authService.isAuthenticated({ permission: 'partners:write' }),
     joiValidate(validateCreateAffiliateUser),
     controller.createAffiliateUser);
 
 ////// update Affiliate user by admin or super admin or support admin
 router.put(base + '/user/affiliate/:id',
-    authService.isAuthenticated({ role: ['Super Admin','Support Admin', 'Admin'] }),
+    authService.isAuthenticated({ permission: 'partners:edit' }),
     joiValidate(validateUpdateAffiliateUser),
     controller.updateAffiliateUser);
 ///////// tag owner assign to affiliate
     router.get(base + '/user/tag-assign-to-affiliate/:id',
-        authService.isAuthenticated({ role: ['Super Admin','Support Admin', 'Admin' , 'Affiliate'] }),
+        authService.isAuthenticated({ role: ['Affiliate'], permission: 'partners:read' }),
         // joiValidate(validateUpdateAffiliateUser),
         controller.tagAssignToAffiliate);    
 

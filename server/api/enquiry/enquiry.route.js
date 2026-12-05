@@ -16,7 +16,7 @@ const createSchema = {
     source: Joi.string().valid('contact', 'franchise').default('contact'),
     name: Joi.string().trim().min(2).max(80).required(),
     email: Joi.string().email().allow('', null),
-    phone: Joi.string().pattern(/^[+]?[\d\s-]{10,15}$/).allow('', null),
+    phone: Joi.string().pattern(/^[6-9]\d{9}$/).messages({ 'string.pattern.base': 'Enter a valid 10-digit Indian mobile number' }).allow('', null),
     city: Joi.string().trim().max(80).allow('', null),
     subject: Joi.string().trim().max(150).allow('', null),
     message: Joi.string().trim().min(5).max(2000).required(),
@@ -32,7 +32,7 @@ router.post(base + '/enquiries', rateLimit.rateLimitByIp(5, 60), joiValidate(cre
   }
 });
 
-router.get(base + '/admin/enquiries', authService.isAuthenticated({ role: adminRoles }), async (req, res) => {
+router.get(base + '/admin/enquiries', authService.isAuthenticated({ permission: 'enquiries:read' }), async (req, res) => {
   try {
     const { page = 1, limit = 25, status, source } = req.query;
     const q = {};
@@ -52,7 +52,7 @@ router.get(base + '/admin/enquiries', authService.isAuthenticated({ role: adminR
 router.patch(
   base + '/admin/enquiries/:id',
   joiValidate({ body: Joi.object({ status: Joi.string().valid('new', 'in-progress', 'closed').required() }) }),
-  authService.isAuthenticated({ role: adminRoles }),
+  authService.isAuthenticated({ permission: 'enquiries:edit' }),
   async (req, res) => {
     try {
       const doc = await Enquiry.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true });

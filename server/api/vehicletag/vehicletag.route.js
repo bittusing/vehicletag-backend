@@ -27,27 +27,27 @@ const base = '/v1';
 router.post(
     base + '/qr/generate-bulk',
     joiValidate(validateGenerateBulk),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin'] }),
+    authService.isAuthenticated({ permission: 'tags:write' }),
     vehicletagController.generateBulk
 );
 
 router.get(
     base + '/admin/tags',
     // joiValidate(validateList),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'tags:read' }),
     vehicletagController.list
 );
 
 router.get(
     base + '/admin/dashboard/summary',
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'dashboard:read' }),
     vehicletagController.getSummary
 );
 
 router.patch(
     base + '/admin/tags/:shortCode/status',
     joiValidate(validateUpdateStatus),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin'] }),
+    authService.isAuthenticated({ permission: 'tags:edit' }),
     vehicletagController.updateStatus
 );
 
@@ -56,7 +56,7 @@ router.patch(
 router.post(
     base + '/activate-tag/request-otp',
     joiValidate(validateRequestOtp),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'tags:edit' }),
     rateLimitMiddleware.rateLimitByIp?.(5, 60) || ((req, res, next) => next()),
     vehicletagController.requestOtp
 );
@@ -64,7 +64,7 @@ router.post(
 router.post(
     base + '/activate-tag/confirm',
     joiValidate(validateConfirmActivation),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin', 'Affiliate'] }),
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'tags:edit' }),
     rateLimitMiddleware.rateLimitByIp?.(3, 60) || ((req, res, next) => next()),
     vehicletagController.confirmActivation
 );
@@ -119,7 +119,7 @@ router.post(
 router.post(
     base + '/admin/tags/assign-affiliate',
     joiValidate(validateAssignToAffiliate),
-    authService.isAuthenticated({ role: ['Super Admin', 'Admin', 'Support Admin'] }),
+    authService.isAuthenticated({ permission: 'tags:edit' }),
     vehicletagController.assignToAffiliate
 );
 
