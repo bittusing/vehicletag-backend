@@ -123,6 +123,24 @@ router.post(
     vehicletagController.assignToAffiliate
 );
 
+// Used by the "Set up this tag" page: can the logged-in vendor/staff activate this sticker?
+router.get(
+    base + '/activate-tag/:shortCode',
+    authService.isAuthenticated({ role: ['Affiliate'], permission: 'tags:edit' }),
+    async (req, res) => {
+        try {
+            const tag = await require('./models/vehicleTag.model').findOne({ shortCode: String(req.params.shortCode).toLowerCase() }).select('shortCode status assignedTo').lean();
+            if (!tag) return responseHandler.error(res, new Error('Tag not found'), 'Tag not found', 404);
+            if (req.user.role === 'Affiliate' && tag.assignedTo && String(tag.assignedTo) !== String(req.user._id)) {
+                return responseHandler.error(res, new Error('Not yours'), 'This tag is assigned to another partner', 403);
+            }
+            return responseHandler.success(res, { shortCode: tag.shortCode, status: tag.status }, 'OK', 200);
+        } catch (e) {
+            return responseHandler.error(res, e, e.message || 'Failed', 400);
+        }
+    }
+);
+
 router.get(
     base + '/affiliate/tags',
     joiValidate(validateGetAffiliateTags),

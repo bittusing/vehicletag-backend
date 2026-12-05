@@ -79,3 +79,18 @@ exports.notifyOwner = async ({ tag, owner, kind, meta = {} }) => {
     return { sent: false, reason: 'error' };
   }
 };
+
+/** True when real SMS can be sent (used to decide whether the activation OTP step is enforced). */
+exports.smsEnabled = () => {
+  const { accountSid, authToken, messagingServiceSid, phoneNumber } = config.notification.twilio || {};
+  return config.notification.smsProvider === 'twilio' && Boolean(accountSid && authToken && (messagingServiceSid || phoneNumber));
+};
+
+exports.sendOtp = async ({ phone, otp }) => {
+  try {
+    return await sendSms(phone, `${config.brandName || 'VEHICLETAG'}: your tag activation code is ${otp}. Valid for 10 minutes. Do not share it.`);
+  } catch (error) {
+    log('error', `OTP SMS failed: ${error.message}`);
+    return { sent: false, reason: 'error' };
+  }
+};

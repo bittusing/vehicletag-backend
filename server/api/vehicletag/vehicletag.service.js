@@ -14,7 +14,21 @@ const securityUtil = require('../../utility/security.util');
 const config = require('../../config/environment');
 const UserModel = require('../user/user.model');
 const OTP_TTL_MINUTES = config.notification.otpTtlMinutes || 10;
-const MAX_BULK_COUNT = 500;
+const MAX_BULK_COUNT = 2000;
+// No look-alike characters (0/o, 1/l/i) so an ID can be read out or typed from the printed sticker
+const ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
+const newShortCode = () => Array.from(crypto.randomBytes(8), (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join('');
+const uniqueShortCodes = async (n) => {
+    const codes = new Set();
+    while (codes.size < n) {
+        const batch = new Set();
+        while (batch.size < n - codes.size) { const c = newShortCode(); if (!codes.has(c)) batch.add(c); }
+        const taken = await VehicleTag.find({ shortCode: { $in: [...batch] } }).select('shortCode').lean();
+        const takenSet = new Set(taken.map((t) => t.shortCode));
+        batch.forEach((c) => { if (!takenSet.has(c)) codes.add(c); });
+    }
+    return [...codes];
+};
 const { SaleCreateForAffiliate } = require('../vehicletagSale/vehicletagSale.service');
 
 // ==================== Tag Management ====================
@@ -37,9 +51,11 @@ exports.generateBulk = async (body, user) => {
         try {
             session.startTransaction();
 
+            const shortCodes = await uniqueShortCodes(count);
+            let codeIndex = 0;
             const createIdentifiers = async () => {
                 const tagId = uuidv4();
-                const shortCode = crypto.randomBytes(6).toString('base64url').slice(0, 8).toLowerCase();
+                const shortCode = shortCodes[codeIndex++];
                 const baseUrl = (config.publicBaseUrl || '').replace(/\/$/, '');
                 const shortUrl = `${baseUrl}/r/${shortCode}`;
                 const { qrUrl, stickerUrl } = await generateQrImage({ shortCode, targetUrl: shortUrl });
@@ -158,20 +174,31 @@ exports.updateStatus = async (body, user) => {
 
 // ==================== Activation ====================
 
+const assertActivatable = (tag, user) => {
+    if (tag.status === 'archived') throw new Error('Tag is archived and cannot be activated');
+    if (tag.status === 'activated') throw new Error('This tag is already activated');
+    if (user && user.role === 'Affiliate' && tag.assignedTo && String(tag.assignedTo) !== String(user._id)) {
+        throw new Error('This tag is assigned to another partner');
+    }
+};
+
 exports.requestOtp = async (body, user) => {
     try {
         const { tagId, shortCode, phone, ip } = body;
 
         const tag = await VehicleTag.findOne({
-            $or: [{ tagId }, { shortCode }],
+            $or: [{ tagId }, { shortCode: shortCode ? String(shortCode).toLowerCase() : shortCode }],
         });
 
         if (!tag) {
             throw new Error('Tag not found');
         }
 
-        if (tag.status === 'archived') {
-            throw new Error('Tag is archived and cannot be activated');
+        assertActivatable(tag, user);
+
+        // Without an SMS provider there is nothing to verify the phone with: the logged-in vendor/staff is the trust anchor.
+        if (!notificationService.smsEnabled()) {
+            return { otpRequired: false, tagId: tag.tagId, shortCode: tag.shortCode };
         }
 
         const otp = securityUtil.generateOtp();
@@ -189,12 +216,12 @@ exports.requestOtp = async (body, user) => {
             { upsert: true, new: true, setDefaultsOnInsert: true }
         );
 
-        // Send OTP via notification service (if configured)
-        // await notificationService.sendOtp({ phone, otp, tag });
+        await notificationService.sendOtp({ phone, otp });
 
+        // The OTP is never returned to the browser: it goes to the owner's phone only.
         return {
+            otpRequired: true,
             expiresAt,
-            otp,
             tagId: tag.tagId,
             shortCode: tag.shortCode,
         };
@@ -228,7 +255,7 @@ exports.confirmActivation = async (body, user) => {
 
             const tag = await VehicleTag.findOne(
                 {
-                    $or: [{ tagId }, { shortCode }],
+                    $or: [{ tagId }, { shortCode: shortCode ? String(shortCode).toLowerCase() : shortCode }],
                 },
                 null,
                 { session }
@@ -237,26 +264,30 @@ exports.confirmActivation = async (body, user) => {
             if (!tag) {
                 throw new Error('Tag not found');
             }
+            assertActivatable(tag, user);
 
-            const token = await VehicleTagActivationToken.findOne(
-                { tag: tag._id, phone },
-                null,
-                { session }
-            );
+            let token = null;
+            if (notificationService.smsEnabled()) {
+                token = await VehicleTagActivationToken.findOne(
+                    { tag: tag._id, phone },
+                    null,
+                    { session }
+                );
 
-            if (!token) {
-                throw new Error('OTP expired or not requested');
-            }
+                if (!token) {
+                    throw new Error('OTP expired or not requested');
+                }
 
-            if (token.attempts >= token.maxAttempts) {
-                throw new Error('Maximum verification attempts exceeded');
-            }
+                if (token.attempts >= token.maxAttempts) {
+                    throw new Error('Maximum verification attempts exceeded');
+                }
 
-            const isValidOtp = await securityUtil.verifyOtp(otp, token.otpHash);
-            if (!isValidOtp) {
-                token.attempts += 1;
-                await token.save({ session });
-                throw new Error('Invalid OTP');
+                const isValidOtp = await securityUtil.verifyOtp(otp || '', token.otpHash);
+                if (!isValidOtp) {
+                    token.attempts += 1;
+                    await token.save({ session });
+                    throw new Error('Invalid OTP');
+                }
             }
 
             const vehiclePayload = {
@@ -288,6 +319,7 @@ exports.confirmActivation = async (body, user) => {
             );
 
             tag.status = 'activated';
+            if (user.role === 'Affiliate' && !tag.assignedTo) tag.assignedTo = user._id; // vendor who set it up owns the sale
             tag.ownerAssignedTo = vehicleTagUser._id;
             tag.activation = {
                 activatedAt: new Date(),
@@ -297,7 +329,7 @@ exports.confirmActivation = async (body, user) => {
             };
 
             await tag.save({ session });
-            await VehicleTagActivationToken.deleteOne({ _id: token._id }, { session });
+            if (token) await VehicleTagActivationToken.deleteOne({ _id: token._id }, { session });
 
             await session.commitTransaction();
 

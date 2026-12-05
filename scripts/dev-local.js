@@ -31,6 +31,7 @@ const { MongoMemoryReplSet } = require('mongodb-memory-server');
     S3_ACCESS_KEY_ID: '',
     S3_SECRET_ACCESS_KEY: '',
     QR_STORAGE_DRIVER: 'local',
+    ADMIN_PANEL_URL: process.env.ADMIN_PANEL_URL || 'http://localhost:5180',
     PUBLIC_BASE_URL: `http://localhost:${port}`,
     WEBSITE_URL: web,
     ALLOWED_ORIGINS: [web, 'http://localhost:3000', 'http://localhost:3100', 'http://localhost:5173', 'http://localhost:5180'].join(','),
@@ -62,5 +63,11 @@ const { MongoMemoryReplSet } = require('mongodb-memory-server');
     name: 'Demo Partner', email: 'partner@vehicletag.in', phone: '9000000001', role: 'Affiliate',
     companyName: 'Demo Auto Accessories', city: 'Pune', state: 'Maharashtra', commissionPercentage: 20, referralCode: 'VTDEMO01',
   }, 'Partner@12345');
+  // tags created by earlier builds point at stored images; stickers are now rendered on request
+  const Tag = require('../server/api/vehicletag/models/vehicleTag.model');
+  const { stickerUrlFor, qrUrlFor } = require('../server/utility/qrsticker.utils');
+  for (const t of await Tag.find({}).select('shortCode').lean()) {
+    await Tag.updateOne({ _id: t._id }, { stickerUrl: stickerUrlFor(t.shortCode), qrUrl: qrUrlFor(t.shortCode) });
+  }
   console.log(`\nVEHICLETAG backend (local) → http://localhost:${port}/api/v1   |   health: /api/health\n`);
 })().catch((e) => { console.error(e); process.exit(1); });

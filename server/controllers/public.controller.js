@@ -46,6 +46,15 @@ const renderTagPage = async (req, res) => {
   const owner = tag.ownerAssignedTo;
 
   if (tag.status !== 'activated' || !owner) {
+    // Printed but not yet set up: let a vendor log in and activate it
+    if (['generated', 'assigned'].includes(tag.status)) {
+      return res.status(200).render('pages/setup', {
+        pageTitle: 'Set up your VEHICLETAG',
+        shortCode: tag.shortCode,
+        setupUrl: `${config.adminPanelUrl.replace(/\/$/, '')}/activate/${encodeURIComponent(tag.shortCode)}`,
+        websiteUrl: config.websiteUrl,
+      });
+    }
     return res.status(409).render('pages/not-found', {
       pageTitle: 'Tag not active',
       message: 'This VehicleTag has not been activated yet. Please try again later.',

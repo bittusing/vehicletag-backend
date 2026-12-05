@@ -15,6 +15,7 @@ const orderRouter = require('./api/order/order.route');
 const partnerRouter = require('./api/partner/partner.route');
 const enquiryRouter = require('./api/enquiry/enquiry.route');
 const staffRouter = require('./api/staff/staff.route');
+const stickerRouter = require('./api/vehicletag/sticker.route');
 
 module.exports = function (app) {
   const health = healthRouter.default ? healthRouter.default : healthRouter;
@@ -28,5 +29,6 @@ module.exports = function (app) {
   app.use('/api', partnerRouter);
   app.use('/api', enquiryRouter);
   app.use('/api', staffRouter);
+  app.use('/api', stickerRouter);
   app.use('/', publicRouter);
 };

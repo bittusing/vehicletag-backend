@@ -4,7 +4,7 @@ const Joi = require('joi');
 
 exports.validateGenerateBulk = {
     body: Joi.object({
-        count: Joi.number().integer().min(1).max(500).required(),
+        count: Joi.number().integer().min(1).max(2000).required(),
         batchName: Joi.string().max(64).optional(),
         metadata: Joi.object().pattern(Joi.string(), Joi.string()).optional(),
         assignedTo: Joi.string().optional().default(null).allow(null).allow(''),
@@ -46,12 +46,12 @@ exports.validateConfirmActivation = {
     body: Joi.object({
         tagId: Joi.string().optional(),
         shortCode: Joi.string().min(6).max(16).optional(),
-        otp: Joi.string().length(6).pattern(/^\d+$/).required(),
+        otp: Joi.string().length(6).pattern(/^\d+$/).optional().allow('', null),
         fullName: Joi.string().min(3).max(80).required(),
         phone: Joi.string().pattern(/^[6-9]\d{9}$/).required(),
-        email: Joi.string().email().optional(),
-        vehicleNumber: Joi.string().trim().replace(/\s+/g, '').uppercase().min(6).max(20).required(),
-        vehicleType: Joi.string().valid('car', 'bike', 'scooter', 'truck', 'other').optional(),
+        email: Joi.string().email().optional().allow(''),
+        vehicleNumber: Joi.string().trim().replace(/[\s-]+/g, '').uppercase().pattern(/^([A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}|\d{2}BH\d{4}[A-Z]{1,2})$/).required().messages({ 'string.pattern.base': 'Enter a valid vehicle number, e.g. MH12AB1234' }),
+        vehicleType: Joi.string().valid('car', 'bike', 'scooter', 'auto', 'truck', 'other').optional(),
         city: Joi.string().max(60).optional(),
         preferences: Joi.object({
             sms: Joi.boolean().optional(),

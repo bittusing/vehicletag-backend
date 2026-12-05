@@ -25,6 +25,7 @@ module.exports = {
   adminApiKey: env.ADMIN_API_KEY || '',
   allowedOrigins: parseList(env.ALLOWED_ORIGINS),
   storefrontUrl: env.STOREFRONT_URL || '',
+  adminPanelUrl: env.ADMIN_PANEL_URL || 'http://localhost:5173',
   websiteUrl: env.WEBSITE_URL || 'http://localhost:3000',
   shop: {
     physicalPrice: Number(env.PRICE_PHYSICAL || 499),

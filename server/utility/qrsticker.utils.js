@@ -12,15 +12,11 @@ const DEFAULT_SCALE = 8;
 const DEFAULT_DARK_COLOR = '#000000ff';
 const DEFAULT_LIGHT_COLOR = '#ffffffff';
 
-// Sticker template configuration
+// Sticker template: 2364 x 1184 px (print size at 2x). The white QR box is at x=1546,y=132 (746 x 748).
 const STICKER_TEMPLATE_PATH = path.join(config.root, 'server', 'public', 'stickerTemplate', 'qrsticker.png');
-// QR code position on template (left side white square area)
-// These values can be adjusted based on actual template dimensions
-const QR_POSITION = {
-  x: 50,   // Left margin from template edge
-  y: 50,   // Top margin from template edge
-  size: 400, // QR code size in pixels (will be resized to fit)
-};
+const ID_FONT_PATH = path.join(config.root, 'server', 'public', 'fonts', 'Jost.ttf');
+const QR_POSITION = { x: 1648, y: 180, size: 542 };
+const ID_CENTER = { x: 1919, y: 808 };
 
 const ensureDirectory = async (dirPath) => {
   await fs.mkdir(dirPath, { recursive: true });
@@ -81,102 +77,76 @@ const persistQr = async (buffer, fileName, subfolder = 'qr') => {
   return saveLocal(buffer, fileName, subfolder);
 };
 
-/**
- * Generate QR code and composite it onto sticker template
- * @param {Object} params - Generation parameters
- * @param {string} params.shortCode - Unique short code for the tag
- * @param {string} params.targetUrl - URL to encode in QR code
- * @returns {Promise<Object>} Object containing qrUrl, stickerUrl, and fileName
- */
-const generateQrImage = async ({ shortCode, targetUrl }) => {
-  if (!shortCode) {
-    throw new Error('shortCode is required to generate QR');
-  }
-  if (!targetUrl) {
-    throw new Error('targetUrl is required to generate QR');
-  }
+let templateCache = null;
+const loadTemplate = async () => {
+  if (!templateCache) templateCache = await fs.readFile(STICKER_TEMPLATE_PATH);
+  return templateCache;
+};
 
+const idLabel = async (shortCode) => {
   try {
-    // 1. Generate QR code buffer
-    const qrBuffer = await generateQrBuffer(targetUrl);
-
-    // 2. Check if template file exists and get its dimensions
-    let templateBuffer;
-    let templateMetadata;
-    try {
-      templateBuffer = await fs.readFile(STICKER_TEMPLATE_PATH);
-      templateMetadata = await sharp(templateBuffer).metadata();
-    } catch (error) {
-      console.error('Sticker template not found, generating QR only:', error.message);
-      // Fallback to QR only if template not found
-      const fileName = `${shortCode}.png`;
-      const qrUrl = await persistQr(qrBuffer, fileName);
-      return {
-        qrUrl,
-        stickerUrl: qrUrl, // Same as qrUrl if no template
-        fileName,
-      };
-    }
-
-    // 3. Calculate safe QR code size based on template dimensions
-    const templateWidth = templateMetadata.width;
-    const templateHeight = templateMetadata.height;
-    
-    // Calculate available space (template size minus position and some padding)
-    const availableWidth = templateWidth - QR_POSITION.x - 50; // 50px right padding
-    const availableHeight = templateHeight - QR_POSITION.y - 50; // 50px bottom padding
-    
-    // Use the smaller dimension to ensure QR fits
-    const maxQrSize = Math.min(availableWidth, availableHeight, QR_POSITION.size);
-    const qrSize = Math.max(100, maxQrSize); // Minimum 100px, maximum based on available space
-
-    // 4. Resize QR code to fit template area
-    const resizedQrBuffer = await sharp(qrBuffer)
-      .resize(qrSize, qrSize, {
-        fit: 'contain',
-        background: { r: 255, g: 255, b: 255, alpha: 1 },
-      })
-      .toBuffer();
-
-    // 5. Verify QR dimensions don't exceed template bounds
-    const qrMetadata = await sharp(resizedQrBuffer).metadata();
-    if (QR_POSITION.x + qrMetadata.width > templateWidth || 
-        QR_POSITION.y + qrMetadata.height > templateHeight) {
-      throw new Error(`QR code dimensions (${qrMetadata.width}x${qrMetadata.height}) exceed template bounds at position (${QR_POSITION.x}, ${QR_POSITION.y})`);
-    }
-
-    // 6. Composite QR code onto template
-    const stickerBuffer = await sharp(templateBuffer)
-      .composite([
-        {
-          input: resizedQrBuffer,
-          top: QR_POSITION.y,
-          left: QR_POSITION.x,
-        },
-      ])
-      .png()
-      .toBuffer();
-
-    // 7. Save sticker
-    const stickerFileName = `sticker-${shortCode}.png`;
-    const stickerUrl = await persistQr(stickerBuffer, stickerFileName, 'stickers');
-
-    // 8. Also save QR only (optional, for backward compatibility)
-    const qrFileName = `${shortCode}.png`;
-    const qrUrl = await persistQr(qrBuffer, qrFileName);
-
-    return {
-      qrUrl,
-      stickerUrl,
-      fileName: stickerFileName,
-    };
-  } catch (error) {
-    console.error('Error generating QR sticker:', error);
-    throw new Error(`Failed to generate QR sticker: ${error.message}`);
+    const img = await sharp({
+      text: {
+        text: `<span foreground="#111111" font_weight="600" letter_spacing="5000">ID  ${String(shortCode).toUpperCase()}</span>`,
+        font: 'Jost 40',
+        fontfile: ID_FONT_PATH,
+        rgba: true,
+        dpi: 72,
+      },
+    }).png().toBuffer({ resolveWithObject: true });
+    return img;
+  } catch (e) {
+    return null; // sticker still prints fine without the ID line
   }
+};
+
+/**
+ * Render the printable VEHICLETAG sticker (template + QR + tag ID) as a PNG buffer.
+ * No files are stored: stickers are rendered on request, so a batch of thousands is just database rows.
+ */
+const renderSticker = async ({ shortCode, targetUrl }) => {
+  if (!shortCode || !targetUrl) throw new Error('shortCode and targetUrl are required');
+  // integer pixel per module keeps the QR crisp and reliably scannable
+  const modules = QRCode.create(targetUrl, { errorCorrectionLevel: 'H' }).modules.size;
+  const scale = Math.max(4, Math.floor(QR_POSITION.size / modules));
+  const qr = await QRCode.toBuffer(targetUrl, {
+    type: 'png', errorCorrectionLevel: 'H', margin: 0, scale,
+    color: { dark: '#000000ff', light: '#ffffffff' },
+  });
+  const qrSize = modules * scale;
+  const qrResized = qr;
+  const qrLeft = QR_POSITION.x + Math.floor((QR_POSITION.size - qrSize) / 2);
+  const qrTop = QR_POSITION.y + Math.floor((QR_POSITION.size - qrSize) / 2);
+  const layers = [{ input: qrResized, left: qrLeft, top: qrTop }];
+  const label = await idLabel(shortCode);
+  if (label) {
+    layers.push({
+      input: label.data,
+      left: Math.round(ID_CENTER.x - label.info.width / 2),
+      top: Math.round(ID_CENTER.y - label.info.height / 2),
+    });
+  }
+  return sharp(await loadTemplate()).composite(layers).png({ compressionLevel: 3 }).toBuffer();
+};
+
+const renderQrOnly = (targetUrl) => generateQrBuffer(targetUrl);
+
+const publicBase = () => (config.publicBaseUrl || '').replace(/\/$/, '');
+const stickerUrlFor = (shortCode) => `${publicBase()}/api/v1/tags/${shortCode}/sticker.png`;
+const qrUrlFor = (shortCode) => `${publicBase()}/api/v1/tags/${shortCode}/qr.png`;
+
+/** Kept for existing callers: returns the (dynamic) image URLs for a tag. Nothing is written to disk or S3. */
+const generateQrImage = async ({ shortCode, targetUrl }) => {
+  if (!shortCode) throw new Error('shortCode is required to generate QR');
+  if (!targetUrl) throw new Error('targetUrl is required to generate QR');
+  return { qrUrl: qrUrlFor(shortCode), stickerUrl: stickerUrlFor(shortCode), fileName: `sticker-${shortCode}.png` };
 };
 
 module.exports = {
   generateQrImage,
+  renderSticker,
+  renderQrOnly,
+  stickerUrlFor,
+  qrUrlFor,
 };
 
