@@ -48,6 +48,13 @@ module.exports = {
   launchCity: env.LAUNCH_CITY || 'Lucknow',
   brandName: env.BRAND_NAME || 'VEHICLETAG',
   emergencyNumber: env.EMERGENCY_NUMBER || '112',
+  email: {
+    host: env.EMAIL_HOST || '',
+    port: Number(env.EMAIL_PORT || 587),
+    user: env.EMAIL_USERNAME || '',
+    pass: env.EMAIL_PASSWORD || '',
+    from: env.EMAIL_FROM || env.EMAIL_USERNAME || '',
+  },
   support: {
     helpUrl: env.SUPPORT_HELP_URL || '',
     whatsapp: env.SUPPORT_WHATSAPP_URL || 'https://wa.me/919315857918',

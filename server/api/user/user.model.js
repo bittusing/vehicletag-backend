@@ -56,6 +56,14 @@ const UserSchema = new Schema({
   otpExpiry: {
     type: Date
   },
+  otpAttempts: {
+    type: Number,
+    default: 0
+  },
+  otpVerified: {
+    type: Boolean,
+    default: false
+  },
   hashSalt: {
     type: String
   },
@@ -162,7 +170,7 @@ UserSchema.pre('validate', function (next) {
 // Never leak credentials / secrets in API responses
 UserSchema.set('toJSON', {
   transform: (_doc, ret) => {
-    delete ret.hashedPassword; delete ret.hashSalt; delete ret.otp; delete ret.otpExpiry;
+    delete ret.hashedPassword; delete ret.hashSalt; delete ret.otp; delete ret.otpExpiry; delete ret.otpAttempts; delete ret.otpVerified;
     delete ret.resetPasswordToken; delete ret.googleToken;
     return ret;
   },
