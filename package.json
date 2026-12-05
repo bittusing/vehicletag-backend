@@ -12,7 +12,9 @@
     "start:debug": "nodemon --inspect server/app.js",
     "start": "nodemon --max-old-space-size=8192 server/app.js",
     "dist": "NODE_ENV=production nodemon server/app.js",
-    "test": "NODE_ENV=test nodemon server/app.js"
+    "test": "NODE_ENV=test nodemon server/app.js",
+    "dev:local": "node scripts/dev-local.js",
+    "start:prod": "NODE_ENV=production node server/app.js"
   },
   "keywords": [],
   "license": "ISC",
@@ -60,6 +62,7 @@
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-unused-imports": "^4.1.4",
     "nodemon": "^3.1.0",
-    "prettier": "^3.3.3"
+    "prettier": "^3.3.3",
+    "mongodb-memory-server": "^10.1.4"
   }
 }

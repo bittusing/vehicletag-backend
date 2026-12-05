@@ -70,6 +70,10 @@ const VehicleTagSchema = new Schema(
       ref: 'VehicleTagUser',   // owner user id ko assign karne ke liye
       default: null,
     },
+    activation: {
+      type: ActivationSchema,
+      default: undefined,
+    },
   },
   {
     timestamps: true,

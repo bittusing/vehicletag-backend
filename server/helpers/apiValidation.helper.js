@@ -1,5 +1,8 @@
 // const Joi = require('joi');
 
+// accept either a ready Joi schema or a plain object of keys
+const asSchema = (s) => (Joi.isSchema(s) ? s : Joi.object(s));
+
 // exports.joiValidate = function (schema, options) {
 //     return function(req, res, next) {
 
@@ -82,7 +85,7 @@ exports.joiValidate = function (schema, options = {}) {
       }
   
       if (schema.query) {
-        const result = Joi.object(schema.query).validate(req.query, validationOptions);
+        const result = asSchema(schema.query).validate(req.query, validationOptions);
         
         if (result.error) {
           return res.status(400).json({
@@ -95,7 +98,7 @@ exports.joiValidate = function (schema, options = {}) {
       }
   
       if (schema.params) {
-        const result = Joi.object(schema.params).validate(req.params, validationOptions);
+        const result = asSchema(schema.params).validate(req.params, validationOptions);
         
         if (result.error) {
           return res.status(400).json({

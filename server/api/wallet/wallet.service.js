@@ -154,7 +154,9 @@ exports.requestWithdrawal = async (body, reqUser) => {
         limit: 1,
     });
 
-    if (amount > walletDetails.summary.availableBalance) {
+    // pending withdrawals are already spoken for
+    const withdrawable = walletDetails.summary.availableBalance - (walletDetails.summary.pendingWithdrawals || 0);
+    if (amount > withdrawable) {
         throw new Error('Insufficient wallet balance');
     }
 
@@ -165,7 +167,7 @@ exports.requestWithdrawal = async (body, reqUser) => {
         status: 'pending',
         description: 'Withdrawal request',
         notes,
-        balanceSnapshot: walletDetails.summary.availableBalance - amount,
+        balanceSnapshot: withdrawable - amount,
         createdBy: reqUser._id,
     });
 

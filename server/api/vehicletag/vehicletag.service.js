@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const VehicleTag = require('./models/vehicleTag.model');
 const VehicleTagUser = require('./models/vehicleTagUser.model');
+const notificationService = require('../notification/notification.service');
 const VehicleTagActivationToken = require('./models/vehicleTagActivationToken.model');
 const VehicleTagMessage = require('./models/vehicleTagMessage.model');
 const VirtualCall = require('./models/virtualCall.model');
@@ -461,8 +462,8 @@ exports.submitMessage = async (body, user) => {
         };
         await tag.save();
 
-        // Notify owner (if notification service configured)
-        // await notificationService.notifyMessage({ tag, message, entry, meta: metaPayload });
+        // Notify owner (SMS when configured; never blocks the visitor)
+        notificationService.notifyOwner({ tag, owner: tag.ownerAssignedTo, kind: 'message', meta: metaPayload });
 
         return entry;
     } catch (error) {
@@ -501,8 +502,8 @@ exports.requestCallBack = async (body, user) => {
             meta: metaPayload,
         });
 
-        // Notify owner (if notification service configured)
-        // await notificationService.notifyCallRequest({ tag, meta: metaPayload, entry });
+        // Notify owner (SMS when configured; never blocks the visitor)
+        notificationService.notifyOwner({ tag, owner: tag.ownerAssignedTo, kind: 'call-request', meta: metaPayload });
 
         return entry;
     } catch (error) {

@@ -1,0 +1,81 @@
+'use strict';
+
+/**
+ * Owner notifications. Never throws: a failed SMS must not break the visitor's request.
+ *  - SMS_PROVIDER=twilio  -> sends an SMS (needs TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and
+ *                            TWILIO_MESSAGING_SERVICE_SID or TWILIO_PHONE_NUMBER)
+ *  - anything else        -> only logs (development)
+ */
+const config = require('../../config/environment');
+const { decryptPhone } = require('../../utility/util');
+
+const log = (level, msg) => {
+  const l = global.logger;
+  if (l && typeof l[level] === 'function') l[level](msg);
+  else console.log(`[notify:${level}] ${msg}`);
+};
+
+const ownerPhone = (owner) => {
+  try {
+    if (owner && owner.encryptedPhone) return decryptPhone(owner.encryptedPhone);
+  } catch (e) {
+    log('warn', `Could not decrypt owner phone: ${e.message}`);
+  }
+  return owner ? owner.phone : null;
+};
+
+const toE164 = (raw) => {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  return digits ? `+${digits}` : null;
+};
+
+let twilioClient = null;
+const getTwilio = () => {
+  const { accountSid, authToken } = config.notification.twilio;
+  if (!accountSid || !authToken) return null;
+  if (!twilioClient) twilioClient = require('twilio')(accountSid, authToken);
+  return twilioClient;
+};
+
+const sendSms = async (rawPhone, body) => {
+  const to = toE164(rawPhone);
+  if (!to) return { sent: false, reason: 'no-phone' };
+
+  if (config.notification.smsProvider !== 'twilio') {
+    log('info', `SMS (not sent, provider=${config.notification.smsProvider}) to ${to.slice(0, -4)}****: ${body}`);
+    return { sent: false, reason: 'provider-disabled' };
+  }
+  const client = getTwilio();
+  const { messagingServiceSid, phoneNumber } = config.notification.twilio;
+  if (!client || (!messagingServiceSid && !phoneNumber)) {
+    log('warn', 'SMS provider is twilio but credentials/sender are incomplete');
+    return { sent: false, reason: 'not-configured' };
+  }
+  await client.messages.create({
+    to,
+    body,
+    ...(messagingServiceSid ? { messagingServiceSid } : { from: phoneNumber }),
+  });
+  return { sent: true };
+};
+
+const vehicleOf = (tag, owner) => (owner && owner.vehicle && owner.vehicle.number) || (tag && tag.shortCode) || 'your vehicle';
+
+exports.notifyOwner = async ({ tag, owner, kind, meta = {} }) => {
+  try {
+    const brand = config.brandName || 'VEHICLETAG';
+    const reason = meta.reasonLabel || 'Someone wants to reach you';
+    const lines = [
+      kind === 'call-request' ? `${brand}: call-back requested for ${vehicleOf(tag, owner)}.` : `${brand}: someone scanned ${vehicleOf(tag, owner)}.`,
+      reason,
+    ];
+    if (meta.note) lines.push(`Note: ${meta.note}`);
+    if (meta.callbackPhone) lines.push(`Call back: ${meta.callbackPhone}`);
+    return await sendSms(ownerPhone(owner), lines.join(' '));
+  } catch (error) {
+    log('error', `Owner notification failed: ${error.message}`);
+    return { sent: false, reason: 'error' };
+  }
+};

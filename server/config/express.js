@@ -23,8 +23,11 @@ const allowedOrigins = (config.allowedOrigins && config.allowedOrigins.length > 
       // 'http://localhost:9000',
       // 'https://vehicletag.in',
       // 'http://13.204.228.115',
-      'https://app.vahantag.in',
-      'https://admin.vahantag.in',
+      'http://localhost:3000',
+      'https://vehicletag.in',
+      'https://www.vehicletag.in',
+      'https://app.vehicletag.in',
+      'https://admin.vehicletag.in',
       // 'https://vehicletagdashboard.vercel.app'
     ];
 
@@ -47,8 +50,8 @@ module.exports = function (app) {
     credentials: true,
   }));
 
-  app.use('/api/static', express.static(path.join(__dirname, '../', 'uploads')));
-  app.use('/api/temp', express.static(path.join(__dirname, '../', 'temp')));
+  app.use('/api/static', express.static(path.join(config.root, 'uploads')));
+  app.use('/api/temp', express.static(path.join(config.root, 'temp')));
   app.use('/assets', express.static(path.join(__dirname, '../', 'public')));
   app.use(compression());
   app.use(bodyParser.urlencoded({ extended: true }));

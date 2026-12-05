@@ -27,7 +27,7 @@ const UserSchema = new Schema({
   role: {
     type: String,
     required: true,
-    enum: ['Super Admin', 'User', 'Affiliate','Support Admin'],
+    enum: ['Super Admin', 'Admin', 'User', 'Affiliate','Support Admin'],
     default: 'User'
   },
   profilePic: {
@@ -125,6 +125,14 @@ const UserSchema = new Schema({
   },
   companyName: {
     type: String
+  },
+  referralCode: {
+    type: String,
+    index: true,
+    unique: true,
+    sparse: true,
+    uppercase: true,
+    trim: true
   },
   commissionPercentage: {
     type: Number,

@@ -25,6 +25,25 @@ module.exports = {
   adminApiKey: env.ADMIN_API_KEY || '',
   allowedOrigins: parseList(env.ALLOWED_ORIGINS),
   storefrontUrl: env.STOREFRONT_URL || '',
+  websiteUrl: env.WEBSITE_URL || 'http://localhost:3000',
+  shop: {
+    physicalPrice: Number(env.PRICE_PHYSICAL || 499),
+    digitalPrice: Number(env.PRICE_DIGITAL || 299),
+    shippingCharge: Number(env.SHIPPING_CHARGE || 0),
+    currency: 'INR',
+  },
+  affiliate: {
+    defaultCommissionPct: Number(env.AFFILIATE_DEFAULT_COMMISSION_PCT || 20),
+  },
+  payment: {
+    // 'razorpay' (live) | 'mock' (dev only, never in production)
+    provider: env.PAYMENT_PROVIDER || 'razorpay',
+    razorpay: {
+      keyId: env.RAZORPAY_KEY_ID || '',
+      keySecret: env.RAZORPAY_KEY_SECRET || '',
+      webhookSecret: env.RAZORPAY_WEBHOOK_SECRET || '',
+    },
+  },
   launchCity: env.LAUNCH_CITY || 'Lucknow',
   brandName: env.BRAND_NAME || 'VEHICLETAG',
   emergencyNumber: env.EMERGENCY_NUMBER || '112',
