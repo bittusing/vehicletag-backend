@@ -110,7 +110,7 @@ const renderTagPage = async (req, res) => {
         dashboardUrl: config.support.dashboardUrl,
         orderUrl: config.support.orderUrl,
         shopUrl: config.support.shopUrl,
-        email: config.support.email || 'demo@gmail.com',
+        email: config.support.email || 'Info@digivist.in',
       },
       brandName: config.brandName || 'VehicleTag',
     },

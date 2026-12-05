@@ -105,6 +105,10 @@ exports.list = async (query, user) => {
         const { status, search, batchName, page = 1, limit = 25 } = query;
 
         const queryObj = {};
+        // A vendor (Affiliate) only ever sees the stickers assigned to them
+        if (user && user.role === 'Affiliate') {
+            queryObj.assignedTo = user._id;
+        }
         if (status) {
             queryObj.status = status;
         }
@@ -177,8 +181,9 @@ exports.updateStatus = async (body, user) => {
 const assertActivatable = (tag, user) => {
     if (tag.status === 'archived') throw new Error('Tag is archived and cannot be activated');
     if (tag.status === 'activated') throw new Error('This tag is already activated');
-    if (user && user.role === 'Affiliate' && tag.assignedTo && String(tag.assignedTo) !== String(user._id)) {
-        throw new Error('This tag is assigned to another partner');
+    // A vendor can only activate stickers that were assigned to them (staff/admin can activate any)
+    if (user && user.role === 'Affiliate' && (!tag.assignedTo || String(tag.assignedTo) !== String(user._id))) {
+        throw new Error('This tag is not assigned to you');
     }
 };
 
@@ -679,6 +684,11 @@ exports.assignToAffiliate = async (body, user) => {
                 query.shortCode = { $in: shortCodes };
             }
         }
+
+        const target = await UserModel.findOne({ _id: affiliateId, role: 'Affiliate' }).select('_id').lean();
+        if (!target) throw new Error('Partner not found');
+        // never touch stickers that are already activated / archived
+        query.status = { $in: ['generated', 'assigned'] };
 
         const result = await VehicleTag.updateMany(
             query,

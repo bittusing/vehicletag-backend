@@ -54,7 +54,7 @@ module.exports = {
     dashboardUrl: env.SUPPORT_DASHBOARD_URL || '',
     orderUrl: env.SUPPORT_ORDER_URL || '',
     shopUrl: env.SUPPORT_SHOP_URL || '',
-    email: env.SUPPORT_EMAIL || 'demo@gmail.com',
+    email: env.SUPPORT_EMAIL || 'Info@digivist.in',
   },
   qr: {
     storage: env.QR_STORAGE_DRIVER || '',

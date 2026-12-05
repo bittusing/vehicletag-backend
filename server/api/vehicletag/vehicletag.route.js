@@ -131,8 +131,8 @@ router.get(
         try {
             const tag = await require('./models/vehicleTag.model').findOne({ shortCode: String(req.params.shortCode).toLowerCase() }).select('shortCode status assignedTo').lean();
             if (!tag) return responseHandler.error(res, new Error('Tag not found'), 'Tag not found', 404);
-            if (req.user.role === 'Affiliate' && tag.assignedTo && String(tag.assignedTo) !== String(req.user._id)) {
-                return responseHandler.error(res, new Error('Not yours'), 'This tag is assigned to another partner', 403);
+            if (req.user.role === 'Affiliate' && (!tag.assignedTo || String(tag.assignedTo) !== String(req.user._id))) {
+                return responseHandler.error(res, new Error('Not yours'), 'This tag is not assigned to you', 403);
             }
             return responseHandler.success(res, { shortCode: tag.shortCode, status: tag.status }, 'OK', 200);
         } catch (e) {
