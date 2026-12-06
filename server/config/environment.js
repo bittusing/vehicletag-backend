@@ -72,9 +72,20 @@ module.exports = {
     lightColor: env.QR_LIGHT_COLOR || '',
   },
   notification: {
-    smsProvider: env.SMS_PROVIDER || 'none',
+    smsProvider: env.SMS_PROVIDER || (env.SMS_API_URL && env.SMS_AUTH_KEY ? 'digicoders' : 'none'),
     whatsappProvider: env.WHATSAPP_PROVIDER || 'none',
     otpTtlMinutes: Number(env.OTP_TTL_MINUTES || 10),
+    // DigiCoders-style HTTP gateway (sendhttp.php). Every message must match an approved DLT template.
+    digicoders: {
+      url: env.SMS_API_URL || '',
+      authKey: env.SMS_AUTH_KEY || '',
+      sender: env.SMS_SENDER || '',
+      route: env.SMS_ROUTE || '4',
+      templateId: env.SMS_DLT_TEMPLATE_ID || '',
+      // Text of the approved OTP template; {otp} is replaced. MUST equal the DLT-approved text, or the operator drops it.
+      otpTemplate: env.SMS_OTP_TEMPLATE || 'Your OTP Code is {otp}. Do not share it with anyone. From ConnectingHeart . #TeamDigiCoders',
+      alertTemplateId: env.SMS_ALERT_TEMPLATE_ID || '',
+    },
     twilio: {
       accountSid: env.TWILIO_ACCOUNT_SID || '',
       authToken: env.TWILIO_AUTH_TOKEN || '',

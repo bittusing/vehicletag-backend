@@ -39,9 +39,32 @@ const getTwilio = () => {
   return twilioClient;
 };
 
-const sendSms = async (rawPhone, body, { sensitive = false } = {}) => {
+const sendDigicoders = async (to, body, templateId) => {
+  const c = config.notification.digicoders;
+  const params = new URLSearchParams({
+    authkey: c.authKey, mobiles: to.replace(/\D/g, ''), message: body, sender: c.sender,
+    route: c.route, country: '91', DLT_TE_ID: templateId,
+  });
+  const res = await fetch(`${c.url}?${params.toString()}`, { method: 'GET', signal: AbortSignal.timeout(10000) });
+  const text = (await res.text()).trim();
+  const failed = !res.ok || /error|invalid|fail/i.test(text);
+  if (failed) log('warn', `SMS gateway rejected the message (HTTP ${res.status}): ${text.slice(0, 120)}`);
+  return { sent: !failed, reason: failed ? 'gateway-error' : undefined };
+};
+
+const sendSms = async (rawPhone, body, { sensitive = false, templateId } = {}) => {
   const to = toE164(rawPhone);
   if (!to) return { sent: false, reason: 'no-phone' };
+
+  if (config.notification.smsProvider === 'digicoders') {
+    const c = config.notification.digicoders;
+    const tid = templateId || (sensitive ? c.templateId : c.alertTemplateId);
+    if (!c.url || !c.authKey || !tid) {
+      log('info', `SMS skipped (no approved DLT template for this message type) to ${to.slice(0, -4)}****`);
+      return { sent: false, reason: 'no-template' };
+    }
+    return sendDigicoders(to, body, tid);
+  }
 
   if (config.notification.smsProvider !== 'twilio') {
     // Codes are only echoed to the log outside production, so a dev can sign in without an SMS provider.
@@ -84,12 +107,19 @@ exports.notifyOwner = async ({ tag, owner, kind, meta = {} }) => {
 
 /** True when real SMS can be sent (used to decide whether the activation OTP step is enforced). */
 exports.smsEnabled = () => {
+  if (config.notification.smsProvider === 'digicoders') {
+    const c = config.notification.digicoders;
+    return Boolean(c.url && c.authKey && c.templateId);
+  }
   const { accountSid, authToken, messagingServiceSid, phoneNumber } = config.notification.twilio || {};
   return config.notification.smsProvider === 'twilio' && Boolean(accountSid && authToken && (messagingServiceSid || phoneNumber));
 };
 
+const otpText = (otp) => config.notification.digicoders.otpTemplate.replace('{otp}', otp);
+
 exports.sendOtp = async ({ phone, otp }) => {
   try {
+    if (config.notification.smsProvider === 'digicoders') return await sendSms(phone, otpText(otp), { sensitive: true });
     return await sendSms(phone, `${config.brandName || 'VEHICLETAG'}: your tag activation code is ${otp}. Valid for 10 minutes. Do not share it.`);
   } catch (error) {
     log('error', `OTP SMS failed: ${error.message}`);
@@ -100,6 +130,7 @@ exports.sendOtp = async ({ phone, otp }) => {
 /** Owner-portal login / transfer codes. `purpose` is a short phrase, e.g. "login". */
 exports.sendCode = async ({ phone, otp, purpose = 'login' }) => {
   try {
+    if (config.notification.smsProvider === 'digicoders') return await sendSms(phone, otpText(otp), { sensitive: true });
     return await sendSms(phone, `${config.brandName || 'VEHICLETAG'}: your ${purpose} code is ${otp}. Valid for ${config.notification.otpTtlMinutes || 10} minutes. Do not share it.`, { sensitive: true });
   } catch (error) {
     log('error', `Code SMS failed: ${error.message}`);
