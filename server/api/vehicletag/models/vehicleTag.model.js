@@ -92,6 +92,8 @@ const VehicleTagSchema = new Schema(
     },
     // Owner can pause a tag: the scan page then shows "temporarily unavailable" instead of contact options.
     paused: { type: Boolean, default: false },
+    // Sticker variant: true = printed with the NFC badge/icon (the buyer also gets an NFC chip tag).
+    nfc: { type: Boolean, default: false },
     lastScanAt: { type: Date },
     scanCount: { type: Number, default: 0 },
   },

@@ -1,13 +1,38 @@
-<div class="shell">
-  <%- include('../partials/topbar') %>
-  <div class="status">
-    <div class="panel status-card">
-      <div class="status-ic"><%- include('../partials/icon', { name: 'qr', size: 30 }) %></div>
-      <h1>This tag is not activated yet</h1>
-      <span class="tagid"><%= shortCode.toUpperCase() %></span>
-      <p><strong>Vendor or installer?</strong> Log in and set this tag up for the vehicle owner. It takes about a minute.</p>
-      <a class="cta-btn" href="<%= setupUrl %>"><%- include('../partials/icon', { name: 'check' }) %> Set up this tag</a>
-      <p class="small">Vehicle owner? Ask the person who gave you this sticker to activate it, or visit <a href="<%= websiteUrl %>"><%= websiteUrl.replace(/^https?:\/\//, '') %></a>.</p>
-    </div>
+<div class="shell" style="padding:0">
+  <div class="owner-wrap">
+    <%- include('../partials/topbar') %>
+    <section class="owner-card" id="setupCard" data-code="<%= shortCode %>" data-enabled="<%= selfSetup ? '1' : '' %>">
+      <div class="status-ic" style="margin-bottom:10px"><%- include('../partials/icon', { name: 'qr', size: 30 }) %></div>
+      <h1>Set up your VEHICLETAG</h1>
+      <p class="sub">Tag <strong><%= shortCode.toUpperCase() %></strong> is not activated yet.</p>
+
+      <% if (selfSetup) { %>
+        <div id="ownerBox">
+          <button class="o-btn" type="button" id="startSetup">I'm the vehicle owner — set it up</button>
+          <form id="sf1" hidden>
+            <label class="o-field"><span>Your name</span><input name="fullName" minlength="3" maxlength="80" autocomplete="name" required></label>
+            <label class="o-field"><span>Mobile number (an SMS code will be sent here)</span><input name="phone" inputmode="numeric" maxlength="10" autocomplete="tel-national" required></label>
+            <div class="o-row">
+              <label class="o-field"><span>Vehicle number</span><input name="vehicleNumber" placeholder="MH12AB1234" maxlength="14" autocapitalize="characters" required></label>
+              <label class="o-field"><span>Type</span><select name="vehicleType"><option value="car">Car</option><option value="bike">Bike</option><option value="scooter">Scooter</option><option value="auto">Auto</option><option value="truck">Truck</option><option value="other">Other</option></select></label>
+            </div>
+            <label class="o-field"><span>Email (optional)</span><input name="email" type="email" autocomplete="email"></label>
+            <button class="o-btn" type="submit">Send code</button>
+          </form>
+          <form id="sf2" hidden>
+            <p class="sub">Enter the 6-digit code sent to your mobile.</p>
+            <label class="o-field"><span>Code</span><input name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
+            <button class="o-btn" type="submit">Verify &amp; activate</button>
+            <button class="o-link" type="button" id="sfBack">Change details</button>
+          </form>
+          <p class="o-msg" id="sm"></p>
+        </div>
+        <p class="sub" style="margin-top:18px">Got this sticker from a partner or installer? <a href="<%= setupUrl %>">Partner login</a> lets them set it up for you.</p>
+      <% } else { %>
+        <p><strong>Vendor or installer?</strong> Log in and set this tag up for the vehicle owner. It takes about a minute.</p>
+        <a class="o-btn" href="<%= setupUrl %>" style="text-decoration:none"><%- include('../partials/icon', { name: 'check' }) %>&nbsp;Partner login — set up this tag</a>
+        <p class="sub" style="margin-top:14px">Vehicle owner? Ask the person who gave you this sticker to activate it, or visit <a href="<%= websiteUrl %>"><%= websiteUrl.replace(/^https?:\/\//, '') %></a>.</p>
+      <% } %>
+    </section>
   </div>
 </div>

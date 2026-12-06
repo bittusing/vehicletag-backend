@@ -6,6 +6,7 @@ exports.validateGenerateBulk = {
     body: Joi.object({
         count: Joi.number().integer().min(1).max(2000).required(),
         batchName: Joi.string().max(64).optional(),
+        nfc: Joi.boolean().optional().default(false),
         metadata: Joi.object().pattern(Joi.string(), Joi.string()).optional(),
         assignedTo: Joi.string().optional().default(null).allow(null).allow(''),
     })

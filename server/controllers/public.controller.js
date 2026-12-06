@@ -53,9 +53,11 @@ const renderTagPage = async (req, res) => {
     if (['generated', 'assigned'].includes(tag.status)) {
       return res.status(200).render('pages/setup', {
         pageTitle: 'Set up your VEHICLETAG',
+        additionalScripts: ['/assets/js/self-setup.js'],
         shortCode: tag.shortCode,
         setupUrl: `${config.adminPanelUrl.replace(/\/$/, '')}/activate/${encodeURIComponent(tag.shortCode)}`,
         websiteUrl: config.websiteUrl,
+        selfSetup: require('../api/notification/notification.service').smsEnabled(),
       });
     }
     return res.status(409).render('pages/not-found', {

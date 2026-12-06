@@ -35,7 +35,7 @@ const { SaleCreateForAffiliate } = require('../vehicletagSale/vehicletagSale.ser
 
 exports.generateBulk = async (body, user) => {
     try {
-        const { count, batchName, metadata , assignedTo } = body;
+        const { count, batchName, metadata , assignedTo, nfc } = body;
         const generatedBy = user._id;
 
         if (!Number.isInteger(count) || count <= 0) {
@@ -78,6 +78,7 @@ exports.generateBulk = async (body, user) => {
                         batchName: batchName || `batch-${new Date().toISOString().slice(0, 10)}`,
                         generatedBy: generatedBy || null,
                         assignedTo: assignedTo || null,
+                        nfc: !!nfc,
                         metadata: metadata || {},
                     };
                 })
@@ -201,6 +202,9 @@ exports.requestOtp = async (body, user) => {
         }
 
         assertActivatable(tag, user);
+        if (user && user.role === 'Self' && !notificationService.smsEnabled()) {
+            throw new Error('Self setup is not available right now. Please ask your vendor to activate this tag.');
+        }
 
         // Without an SMS provider there is nothing to verify the phone with: the logged-in vendor/staff is the trust anchor.
         if (!notificationService.smsEnabled()) {
@@ -271,6 +275,9 @@ exports.confirmActivation = async (body, user) => {
                 throw new Error('Tag not found');
             }
             assertActivatable(tag, user);
+            if (user && user.role === 'Self' && !notificationService.smsEnabled()) {
+                throw new Error('Self setup is not available right now. Please ask your vendor to activate this tag.');
+            }
 
             let token = null;
             if (notificationService.smsEnabled()) {
@@ -348,6 +355,14 @@ exports.confirmActivation = async (body, user) => {
 
             }
 
+            if (user.role === 'Self') {
+                // Customer set the tag up on the scan page: the sale (if any) belongs to the partner the sticker was given to.
+                salesPersonId = tag.assignedTo || '';
+                if (!salesPersonId) {
+                    return { tagId: tag.tagId, shortCode: tag.shortCode, shortUrl: tag.shortUrl, assignedTo: { fullName: vehicleTagUser.fullName, phone: vehicleTagUser.phone, vehicle: tag.vehicle }, sale: '' };
+                }
+            }
+
             ////get commission percentage from user model
             const commissionDoc = await UserModel.findById({_id: salesPersonId}).select('commissionPercentage');
             if (!commissionDoc) {
@@ -380,12 +395,12 @@ exports.confirmActivation = async (body, user) => {
                     },
                 ],
                 paymentImageOrScreenShot: null,
-                createdBy: user._id,
-                updatedBy: user._id,
+                createdBy: user._id || salesPersonId,
+                updatedBy: user._id || salesPersonId,
                 createdAt: new Date(),
                 updatedAt: new Date(),
             };
-            const sale = await SaleCreateForAffiliate(saleBody, user).catch((error) => {
+            const sale = await SaleCreateForAffiliate(saleBody, user.role === 'Self' ? { _id: salesPersonId, role: 'Affiliate', fullName: 'Customer self-setup' } : user).catch((error) => {
                 console.error('Error creating sale for affiliate user:', error);
             });
 

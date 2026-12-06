@@ -77,10 +77,12 @@ const persistQr = async (buffer, fileName, subfolder = 'qr') => {
   return saveLocal(buffer, fileName, subfolder);
 };
 
-let templateCache = null;
-const loadTemplate = async () => {
-  if (!templateCache) templateCache = await fs.readFile(STICKER_TEMPLATE_PATH);
-  return templateCache;
+const STICKER_NFC_TEMPLATE_PATH = path.join(config.root, 'server', 'public', 'stickerTemplate', 'qrsticker-nfc.png');
+const templateCache = {};
+const loadTemplate = async (nfc) => {
+  const key = nfc ? 'nfc' : 'plain';
+  if (!templateCache[key]) templateCache[key] = await fs.readFile(nfc ? STICKER_NFC_TEMPLATE_PATH : STICKER_TEMPLATE_PATH);
+  return templateCache[key];
 };
 
 const idLabel = async (shortCode) => {
@@ -104,7 +106,7 @@ const idLabel = async (shortCode) => {
  * Render the printable VEHICLETAG sticker (template + QR + tag ID) as a PNG buffer.
  * No files are stored: stickers are rendered on request, so a batch of thousands is just database rows.
  */
-const renderSticker = async ({ shortCode, targetUrl }) => {
+const renderSticker = async ({ shortCode, targetUrl, nfc = false }) => {
   if (!shortCode || !targetUrl) throw new Error('shortCode and targetUrl are required');
   // integer pixel per module keeps the QR crisp and reliably scannable
   const modules = QRCode.create(targetUrl, { errorCorrectionLevel: 'H' }).modules.size;
@@ -126,7 +128,7 @@ const renderSticker = async ({ shortCode, targetUrl }) => {
       top: Math.round(ID_CENTER.y - label.info.height / 2),
     });
   }
-  return sharp(await loadTemplate()).composite(layers).png({ compressionLevel: 3 }).toBuffer();
+  return sharp(await loadTemplate(!!nfc)).composite(layers).png({ compressionLevel: 3 }).toBuffer();
 };
 
 const renderQrOnly = (targetUrl) => generateQrBuffer(targetUrl);

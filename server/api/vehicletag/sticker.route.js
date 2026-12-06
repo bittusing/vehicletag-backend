@@ -22,9 +22,9 @@ router.get(base + '/tags/:shortCode/sticker.png', async (req, res) => {
   try {
     const code = String(req.params.shortCode || '').toLowerCase();
     if (!CODE_RE.test(code)) return res.status(404).end();
-    const tag = await VehicleTag.findOne({ shortCode: code }).select('shortCode').lean();
+    const tag = await VehicleTag.findOne({ shortCode: code }).select('shortCode nfc').lean();
     if (!tag) return res.status(404).end();
-    const png = await renderSticker({ shortCode: code, targetUrl: scanUrl(code) });
+    const png = await renderSticker({ shortCode: code, targetUrl: scanUrl(code), nfc: tag.nfc });
     res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'Cross-Origin-Resource-Policy': 'cross-origin' });
     if (req.query.download) res.set('Content-Disposition', `attachment; filename="VEHICLETAG-${code}.png"`);
     return res.send(png);
@@ -59,8 +59,8 @@ router.get(base + '/admin/tags/export', authService.isAuthenticated({ permission
     if (!tags.length) return responseHandler.error(res, new Error('No tags found'), 'No tags found for this selection', 404);
     if (tags.length > 5000) return responseHandler.error(res, new Error('Too many tags'), 'Export up to 5000 tags at a time', 400);
 
-    const rows = [['No', 'Tag ID (print this)', 'Status', 'Batch', 'Scan link', 'Assigned to', 'Created']]
-      .concat(tags.map((t, i) => [i + 1, t.shortCode.toUpperCase(), t.status, t.batchName || '', scanUrl(t.shortCode), t.assignedTo?.name || '', new Date(t.createdAt).toISOString()]));
+    const rows = [['No', 'Tag ID (print this)', 'Status', 'Batch', 'Scan link', 'Assigned to', 'Created', 'NFC']]
+      .concat(tags.map((t, i) => [i + 1, t.shortCode.toUpperCase(), t.status, t.batchName || '', scanUrl(t.shortCode), t.assignedTo?.name || '', new Date(t.createdAt).toISOString(), t.nfc ? 'Yes' : 'No']));
     const csv = '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
     const safe = String(batchName || status).replace(/[^a-z0-9-_]+/gi, '_').slice(0, 40);
 
@@ -75,7 +75,7 @@ router.get(base + '/admin/tags/export', authService.isAuthenticated({ permission
     zip.pipe(res);
     zip.append(csv, { name: 'tags.csv' });
     for (let i = 0; i < tags.length; i++) {
-      const png = await renderSticker({ shortCode: tags[i].shortCode, targetUrl: scanUrl(tags[i].shortCode) });
+      const png = await renderSticker({ shortCode: tags[i].shortCode, targetUrl: scanUrl(tags[i].shortCode), nfc: tags[i].nfc });
       zip.append(png, { name: `${String(i + 1).padStart(4, '0')}-${tags[i].shortCode.toUpperCase()}.png` });
     }
     return zip.finalize();
