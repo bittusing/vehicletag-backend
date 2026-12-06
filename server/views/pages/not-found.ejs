@@ -1,9 +1,11 @@
-<section class="tag-app">
-  <div class="thankyou-card">
-    <h1><%= pageTitle %></h1>
-    <p><%= message %></p>
-    <button type="button" class="cta-btn secondary" onclick="window.history.back()">
-      Go back
-    </button>
+<div class="shell">
+  <%- include('../partials/topbar') %>
+  <div class="status">
+    <div class="panel status-card">
+      <div class="status-ic bad"><%- include('../partials/icon', { name: 'x', size: 30 }) %></div>
+      <h1><%= pageTitle %></h1>
+      <p><%= message %></p>
+      <button type="button" class="cta-btn secondary" onclick="window.history.back()">Go back</button>
+    </div>
   </div>
-</section>
+</div>

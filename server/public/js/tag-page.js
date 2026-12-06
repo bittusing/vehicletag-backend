@@ -10,7 +10,7 @@
   const openMessageBtn = document.querySelector('[data-open-message]');
   const openCallBtn = document.querySelector('[data-open-call]');
   const menuButton = document.querySelector('[data-open-menu]');
-  const emergencyButton = document.querySelector('[data-emergency-number]');
+  const emergencyButtons = Array.from(document.querySelectorAll('[data-emergency-number]'));
   const messageForm = document.getElementById('messageForm');
   const callForm = document.getElementById('callForm');
 
@@ -25,6 +25,7 @@
   closeDialog(messageDialog, messageForm);
   closeDialog(callDialog, callForm);
   closeDialog(menuDialog);
+  [messageDialog, callDialog, menuDialog].forEach((d) => d?.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
   const getSelectedReason = () => {
     const selected = reasonInputs.find((input) => input.checked);
@@ -76,10 +77,9 @@
     });
   });
 
-  emergencyButton?.addEventListener('click', () => {
-    const number = emergencyButton.dataset.emergencyNumber || '112';
-    window.location.href = `tel:${number}`;
-  });
+  emergencyButtons.forEach((btn) => btn.addEventListener('click', () => {
+    window.location.href = `tel:${btn.dataset.emergencyNumber || '112'}`;
+  }));
 
   // Handle direct call button (zero-cost method)
   const directCallBtn = document.querySelector('[data-direct-call]');

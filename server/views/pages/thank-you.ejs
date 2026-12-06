@@ -1,12 +1,11 @@
-<section class="tag-app">
-  <div class="thankyou-card">
-    <h1>Thanks for looking out!</h1>
-    <p>
-      We have notified the vehicle owner. If the situation looks urgent, please wait nearby for a
-      moment or contact local assistance.
-    </p>
-    <button type="button" class="cta-btn secondary" onclick="window.history.back()">
-      Go back
-    </button>
+<div class="shell">
+  <%- include('../partials/topbar') %>
+  <div class="status">
+    <div class="panel status-card">
+      <div class="status-ic ok"><%- include('../partials/icon', { name: 'check', size: 30 }) %></div>
+      <h1>Thanks for looking out!</h1>
+      <p>We have notified the vehicle owner. If the situation looks urgent, please wait nearby for a moment or contact local assistance.</p>
+      <button type="button" class="cta-btn secondary" onclick="window.history.back()">Go back</button>
+    </div>
   </div>
-</section>
+</div>

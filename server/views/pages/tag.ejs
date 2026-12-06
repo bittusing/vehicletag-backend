@@ -1,73 +1,80 @@
-<section class="tag-app" data-shortcode="<%= tag.shortCode %>">
-  <header class="tag-header">
-    <div class="tag-brand">
-      <span><%= tag.brandName %></span>
-      <small>• Notify owner</small>
-    </div>
-    <button class="menu-button" type="button" data-open-menu aria-label="Open menu">
-      <span></span>
-    </button>
-  </header>
+<%
+  var iconFor = { lights: 'bulb', 'no-parking': 'noparking', towed: 'tow', open: 'window', concern: 'alert' };
+%>
+<div class="shell" data-shortcode="<%= tag.shortCode %>">
+  <%- include('../partials/topbar', { showMenu: true, verified: true }) %>
 
-  <article class="vehicle-card">
-    <p class="eyebrow">Contact vehicle owner</p>
-    <h1 class="vehicle-id">
-      <span><%= tag.vehicleDisplay.display %></span>
-    </h1>
-    <p class="vehicle-question">
-      Why would you like to contact the <%= tag.vehicleType %> owner?
-    </p>
-
-    <form class="reason-list" aria-label="Select contact reason">
-      <% reasons.forEach(function (reason, index) { %>
-        <label class="reason-option">
-          <input
-            type="radio"
-            name="reason"
-            value="<%= reason.value %>"
-            data-label="<%= reason.label %>"
-            <%= index === 0 ? 'checked' : '' %>
-          />
-          <span class="emoji" aria-hidden="true"><%= reason.icon %></span>
-          <span class="label"><%= reason.label %></span>
-          <span class="marker" aria-hidden="true"></span>
-        </label>
-      <% }) %>
-    </form>
-  </article>
-
-  <div class="cta-row">
-    <button class="cta-btn secondary" type="button" data-open-message>
-      <span aria-hidden="true">💬</span>
-      Message
-    </button>
-    <% if (tag.ownerPhoneForCall) { %>
-      <a class="cta-btn" href="tel:<%= tag.ownerPhoneForCall %>" data-direct-call>
-        <span aria-hidden="true">📞</span>
-        Call Owner
-      </a>
-    <% } else if (tag.virtualNumber) { %>
-      <a class="cta-btn" href="tel:<%= tag.virtualNumber %>" data-virtual-call>
-        <span aria-hidden="true">📞</span>
-        Call (Masked)
-      </a>
-    <% } else { %>
-      <button class="cta-btn" type="button" data-open-call>
-        <span aria-hidden="true">📞</span>
-        Request Call
+  <div class="grid">
+    <section class="panel hero" aria-labelledby="vehTitle">
+      <p class="eyebrow">Contact vehicle owner</p>
+      <h1 id="vehTitle" class="sr-only">Contact the owner of <%= tag.vehicleDisplay.display %></h1>
+      <div class="plate" role="img" aria-label="Vehicle number <%= tag.vehicleDisplay.display %>">
+        <span class="plate-in"><i></i>IND</span>
+        <span class="plate-no"><%= tag.vehicleDisplay.display %></span>
+      </div>
+      <p class="lede">
+        Need to reach the owner of this <strong><%= tag.vehicleType.toLowerCase() %></strong>? Tell them what you noticed. <strong>Your number stays private</strong> unless you choose to share it.
+      </p>
+      <ul class="trust">
+        <li><span class="ti"><%- include('../partials/icon', { name: 'lock' }) %></span><div><strong>Owner's number is hidden</strong><span>Calls and messages are routed securely.</span></div></li>
+        <li><span class="ti"><%- include('../partials/icon', { name: 'bolt' }) %></span><div><strong>Instant alert</strong><span>The owner is notified right away.</span></div></li>
+      </ul>
+      <button class="emergency-btn" type="button" data-emergency-number="<%= tag.emergencyNumber %>">
+        <%- include('../partials/icon', { name: 'siren', size: 22 }) %> Emergency — call <%= tag.emergencyNumber %>
       </button>
-    <% } %>
+    </section>
+
+    <section class="panel flow" aria-labelledby="flowTitle">
+      <h2 id="flowTitle">What's the issue?</h2>
+      <p class="sub">Pick the closest reason, then message or call the owner.</p>
+
+      <form class="reason-list" aria-label="Select contact reason" onsubmit="return false">
+        <% reasons.forEach(function (reason, index) { %>
+          <label class="reason-option">
+            <input type="radio" name="reason" value="<%= reason.value %>" data-label="<%= reason.label %>" <%= index === 0 ? 'checked' : '' %> />
+            <span class="ri"><%- include('../partials/icon', { name: iconFor[reason.value] || 'info' }) %></span>
+            <span class="label"><%= reason.label %></span>
+            <span class="marker" aria-hidden="true"></span>
+          </label>
+        <% }) %>
+      </form>
+
+      <div class="actions-sticky">
+        <div class="cta-row">
+          <button class="cta-btn secondary" type="button" data-open-message>
+            <%- include('../partials/icon', { name: 'message' }) %> Message
+          </button>
+          <% if (tag.ownerPhoneForCall) { %>
+            <a class="cta-btn" href="tel:<%= tag.ownerPhoneForCall %>" data-direct-call>
+              <%- include('../partials/icon', { name: 'phone' }) %> Call owner
+            </a>
+          <% } else if (tag.virtualNumber) { %>
+            <a class="cta-btn" href="tel:<%= tag.virtualNumber %>" data-virtual-call>
+              <%- include('../partials/icon', { name: 'phone' }) %> Call (masked)
+            </a>
+          <% } else { %>
+            <button class="cta-btn" type="button" data-open-call>
+              <%- include('../partials/icon', { name: 'phone' }) %> Request call
+            </button>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="mobile-emergency">
+        <button class="emergency-btn" type="button" data-emergency-number="<%= tag.emergencyNumber %>" style="margin-top:14px">
+          <%- include('../partials/icon', { name: 'siren', size: 22 }) %> Emergency — call <%= tag.emergencyNumber %>
+        </button>
+      </div>
+
+      <p class="notice">
+        <%- include('../partials/icon', { name: 'info', size: 18 }) %>
+        <span>Please use this only for genuine reasons. Spam or misuse gets your number and IP blocked for up to 6 months.</span>
+      </p>
+    </section>
   </div>
 
-  <button class="emergency-btn" type="button" data-emergency-number="<%= tag.emergencyNumber %>">
-    <span aria-hidden="true">🚨</span>
-    Emergency
-  </button>
-
-  <p class="notice">
-    Any kind of spam will get your number and IP blocked for up to 6 months.
-  </p>
-</section>
+  <footer class="foot">Protected by <a href="<%= tag.support.shopUrl || '#' %>"><%= tag.brandName %></a></footer>
+</div>
 
 <dialog id="messageDialog" class="modal">
   <form id="messageForm" class="form-grid" method="post" action="/r/<%= tag.shortCode %>/message">

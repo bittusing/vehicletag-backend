@@ -13,6 +13,9 @@ const VISITOR_REASONS = [
   { value: 'concern', label: 'Something seems wrong with this vehicle.', icon: '⚠️' },
 ];
 
+// Browsers send Accept: text/html,...,*/*, which also "accepts" JSON; only answer JSON when it is preferred over HTML
+const wantsJson = (req) => req.accepts(['html', 'json']) === 'json';
+
 const getReasonLabel = (value) =>
   VISITOR_REASONS.find((reason) => reason.value === value)?.label || 'Visitor message';
 
@@ -112,7 +115,7 @@ const renderTagPage = async (req, res) => {
         shopUrl: config.support.shopUrl,
         email: config.support.email || 'Info@digivist.in',
       },
-      brandName: config.brandName || 'VehicleTag',
+      brandName: config.brandName || 'VEHICLETAG',
     },
     reasons: VISITOR_REASONS,
   });
@@ -148,14 +151,14 @@ const handleTagMessage = async (req, res, next) => {
       },
     }, {});
 
-    if (req.accepts('json')) {
+    if (wantsJson(req)) {
       return res.status(201).json({ message: 'Message delivered to the owner' });
     }
 
     return res.redirect(303, '/thanks');
   } catch (error) {
     if (error.message === 'Tag not found' || error.message === 'Tag is not active yet') {
-      if (req.accepts('json')) {
+      if (wantsJson(req)) {
         return res.status(400).json({ message: error.message });
       }
       return res.status(400).render('pages/not-found', {
@@ -185,14 +188,14 @@ const handleCallRequest = async (req, res, next) => {
       },
     }, {});
 
-    if (req.accepts('json')) {
+    if (wantsJson(req)) {
       return res.status(202).json({ message: 'Call-back request submitted' });
     }
 
     return res.redirect(303, '/thanks');
   } catch (error) {
     if (error.message === 'Tag not found' || error.message === 'Tag is not active yet') {
-      if (req.accepts('json')) {
+      if (wantsJson(req)) {
         return res.status(400).json({ message: error.message });
       }
       return res.status(400).render('pages/not-found', {

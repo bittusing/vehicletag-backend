@@ -1,0 +1,14 @@
+<header class="topbar">
+  <a class="brand" href="/" aria-label="VEHICLETAG">
+    <img src="/assets/images/icon.png" alt="" width="34" height="34" />
+    <span>VEHICLE<b>TAG</b></span>
+  </a>
+  <div class="topbar-right">
+    <% if (typeof verified !== 'undefined' && verified) { %>
+      <span class="chip"><%- include('icon', { name: 'shield', size: 14 }) %> Verified tag</span>
+    <% } %>
+    <% if (typeof showMenu !== 'undefined' && showMenu) { %>
+      <button class="icon-btn" type="button" data-open-menu aria-label="Open menu"><%- include('icon', { name: 'menu', size: 22 }) %></button>
+    <% } %>
+  </div>
+</header>

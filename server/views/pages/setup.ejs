@@ -1,10 +1,13 @@
-<section class="tag-app">
-  <div class="thankyou-card">
-    <p style="letter-spacing:.12em;font-size:.8rem;opacity:.7;margin:0 0 .5rem">VEHICLETAG</p>
-    <h1>This tag is not activated yet</h1>
-    <p>Tag ID: <strong style="letter-spacing:.08em"><%= shortCode.toUpperCase() %></strong></p>
-    <p>If you are the <strong>vendor or installer</strong>, log in and set this tag up for the vehicle owner. It takes about a minute.</p>
-    <a class="cta-btn" href="<%= setupUrl %>" style="display:inline-block;text-decoration:none;margin-top:.75rem">Set up this tag</a>
-    <p style="margin-top:1.25rem;font-size:.9rem;opacity:.8">Vehicle owner? Ask the person who gave you this sticker to activate it, or visit <a href="<%= websiteUrl %>"><%= websiteUrl.replace(/^https?:\/\//, '') %></a>.</p>
+<div class="shell">
+  <%- include('../partials/topbar') %>
+  <div class="status">
+    <div class="panel status-card">
+      <div class="status-ic"><%- include('../partials/icon', { name: 'qr', size: 30 }) %></div>
+      <h1>This tag is not activated yet</h1>
+      <span class="tagid"><%= shortCode.toUpperCase() %></span>
+      <p><strong>Vendor or installer?</strong> Log in and set this tag up for the vehicle owner. It takes about a minute.</p>
+      <a class="cta-btn" href="<%= setupUrl %>"><%- include('../partials/icon', { name: 'check' }) %> Set up this tag</a>
+      <p class="small">Vehicle owner? Ask the person who gave you this sticker to activate it, or visit <a href="<%= websiteUrl %>"><%= websiteUrl.replace(/^https?:\/\//, '') %></a>.</p>
+    </div>
   </div>
-</section>
+</div>
