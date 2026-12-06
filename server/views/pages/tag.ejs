@@ -178,6 +178,7 @@
     <div class="menu-section">
       <h4>Utility</h4>
       <ul class="menu-links">
+        <li><a href="/owner?tag=<%= encodeURIComponent(tag.shortCode) %>">Owner login — manage my vehicle</a></li>
         <% if (tag.support.helpUrl) { %>
           <li><a href="<%= tag.support.helpUrl %>" target="_blank" rel="noreferrer">Help / Demo</a></li>
         <% } %>

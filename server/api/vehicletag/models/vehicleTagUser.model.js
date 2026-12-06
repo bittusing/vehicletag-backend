@@ -15,7 +15,7 @@ const ContactPreferenceSchema = new Schema(
 
 const VehicleSchema = new Schema(
   {
-    number: { type: String, required: true, index: true },
+    number: { type: String },
     type: { type: String, default: 'car' },
     brand: { type: String },
     model: { type: String },
@@ -35,7 +35,7 @@ const VehicleTagUserSchema = new Schema(
       type: String,
       required: true,
       trim: true,
-      index: true,
+      unique: true, // one owner account per mobile number; all of its vehicles hang off it
     },
     encryptedPhone: {
       type: String,
@@ -48,10 +48,19 @@ const VehicleTagUserSchema = new Schema(
       lowercase: true,
       index: true,
     },
+    // Legacy: the vehicle now lives on each VehicleTag. Kept only so old records stay readable.
     vehicle: {
       type: VehicleSchema,
-      required: true,
+      default: undefined,
     },
+    emergencyContact: {
+      name: { type: String, trim: true },
+      phone: { type: String, trim: true },
+    },
+    otpHash: { type: String, select: false },
+    otpExpiry: { type: Date, select: false },
+    otpAttempts: { type: Number, default: 0, select: false },
+    lastLoginAt: { type: Date },
     city: {
       type: String,
       default: null,
@@ -77,7 +86,6 @@ const VehicleTagUserSchema = new Schema(
   }
 );
 
-VehicleTagUserSchema.index({ 'vehicle.number': 1 }, { unique: true });
 
 module.exports =
   mongoose.models.VehicleTagUser || mongoose.model('VehicleTagUser', VehicleTagUserSchema);

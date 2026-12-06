@@ -87,12 +87,12 @@ exports.getSummary = async (query, user) => {
 
   // recent lists
   const [recentTags, recentSalesDocs] = await Promise.all([
-    VehicleTag.find({ ...tagFilter, status: 'activated' }).sort({ 'activation.activatedAt': -1 }).limit(8).populate('ownerAssignedTo', 'fullName vehicle.number').lean(),
+    VehicleTag.find({ ...tagFilter, status: 'activated' }).sort({ 'activation.activatedAt': -1 }).limit(8).populate('ownerAssignedTo', 'fullName').lean(),
     VehicleTagSale.find(saleFilter).sort({ createdAt: -1 }).limit(8).populate('tag', 'shortCode').populate('owner', 'fullName').populate('SalesPerson', 'name').lean(),
   ]);
   const recentActivations = recentTags.map((t) => ({
     title: 'Tag activated',
-    description: `${t.shortCode}${t.ownerAssignedTo ? ` · ${t.ownerAssignedTo.fullName || ''} ${t.ownerAssignedTo.vehicle?.number || ''}` : ''}`.trim(),
+    description: `${t.shortCode}${t.ownerAssignedTo ? ` · ${t.ownerAssignedTo.fullName || ''} ${t.vehicle?.number || ''}` : ''}`.trim(),
     shortCode: t.shortCode,
     occurredAt: t.activation?.activatedAt || t.updatedAt,
     status: 'completed',

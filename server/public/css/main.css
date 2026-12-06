@@ -159,3 +159,29 @@ dialog::backdrop { background: rgba(8, 12, 28, .55); backdrop-filter: blur(3px);
 .policy-block p { margin: 0; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---- Owner portal ---- */
+.owner-wrap { width: min(560px, 100%); margin: 0 auto; padding: 0 var(--pad) 48px; }
+.owner-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: clamp(20px, 4vw, 28px); margin-top: 16px; }
+.owner-card h1, .owner-card h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.owner-card .sub { margin: 0 0 16px; color: var(--muted); font-size: .94rem; }
+.o-field { display: block; margin-bottom: 14px; }
+.o-field > span { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.o-field input, .o-field select { width: 100%; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-2); font-size: 1rem; }
+.o-field input:focus, .o-field select:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 4px var(--ring); }
+.o-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.o-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; border-radius: 14px; border: 0; background: var(--navy); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .o-btn { color: #0b1020; } }
+.o-btn.ghost { background: transparent; color: var(--text); border: 1.5px solid var(--border); }
+.o-btn:disabled { opacity: .6; cursor: wait; }
+.o-msg { min-height: 1.3em; margin: 10px 0 0; font-size: .92rem; color: var(--muted); }
+.o-msg.err { color: var(--danger); } .o-msg.ok { color: var(--ok); }
+.o-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+.o-link { background: none; border: 0; color: var(--muted); font-weight: 600; cursor: pointer; text-decoration: underline; padding: 8px 0; }
+.veh { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-top: 10px; cursor: pointer; }
+.veh:hover { border-color: var(--orange); }
+.veh b { font-size: 1.05rem; letter-spacing: .04em; } .veh small { display: block; color: var(--muted); margin-top: 2px; }
+.pill { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--orange-soft); color: var(--orange); margin-left: 8px; vertical-align: middle; }
+.o-hist { list-style: none; padding: 0; margin: 8px 0 0; } .o-hist li { padding: 10px 0; border-top: 1px solid var(--border); font-size: .92rem; } .o-hist time { display: block; color: var(--muted); font-size: .78rem; }
+.o-tabs { display: flex; gap: 8px; margin-bottom: 14px; } .o-tabs button { flex: 1; min-height: 42px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-2); font-weight: 600; cursor: pointer; } .o-tabs button.on { border-color: var(--orange); background: var(--orange-soft); }
+.o-check { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 600; } .o-check input { width: 20px; height: 20px; }

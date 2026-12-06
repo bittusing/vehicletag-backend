@@ -39,12 +39,14 @@ const getTwilio = () => {
   return twilioClient;
 };
 
-const sendSms = async (rawPhone, body) => {
+const sendSms = async (rawPhone, body, { sensitive = false } = {}) => {
   const to = toE164(rawPhone);
   if (!to) return { sent: false, reason: 'no-phone' };
 
   if (config.notification.smsProvider !== 'twilio') {
-    log('info', `SMS (not sent, provider=${config.notification.smsProvider}) to ${to.slice(0, -4)}****: ${body}`);
+    // Codes are only echoed to the log outside production, so a dev can sign in without an SMS provider.
+    const shown = sensitive && process.env.NODE_ENV === 'production' ? '[hidden]' : body;
+    log('info', `SMS (not sent, provider=${config.notification.smsProvider}) to ${to.slice(0, -4)}****: ${shown}`);
     return { sent: false, reason: 'provider-disabled' };
   }
   const client = getTwilio();
@@ -61,7 +63,7 @@ const sendSms = async (rawPhone, body) => {
   return { sent: true };
 };
 
-const vehicleOf = (tag, owner) => (owner && owner.vehicle && owner.vehicle.number) || (tag && tag.shortCode) || 'your vehicle';
+const vehicleOf = (tag, owner) => (tag && tag.vehicle && tag.vehicle.number) || (owner && owner.vehicle && owner.vehicle.number) || (tag && tag.shortCode) || 'your vehicle';
 
 exports.notifyOwner = async ({ tag, owner, kind, meta = {} }) => {
   try {
@@ -91,6 +93,16 @@ exports.sendOtp = async ({ phone, otp }) => {
     return await sendSms(phone, `${config.brandName || 'VEHICLETAG'}: your tag activation code is ${otp}. Valid for 10 minutes. Do not share it.`);
   } catch (error) {
     log('error', `OTP SMS failed: ${error.message}`);
+    return { sent: false, reason: 'error' };
+  }
+};
+
+/** Owner-portal login / transfer codes. `purpose` is a short phrase, e.g. "login". */
+exports.sendCode = async ({ phone, otp, purpose = 'login' }) => {
+  try {
+    return await sendSms(phone, `${config.brandName || 'VEHICLETAG'}: your ${purpose} code is ${otp}. Valid for ${config.notification.otpTtlMinutes || 10} minutes. Do not share it.`, { sensitive: true });
+  } catch (error) {
+    log('error', `Code SMS failed: ${error.message}`);
     return { sent: false, reason: 'error' };
   }
 };

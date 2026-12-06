@@ -679,9 +679,11 @@ exports.tagAssignToAffiliate = async (id, query = {}, reqUser) => {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(parsedLimit)
-        .populate('ownerAssignedTo', 'fullName phone city vehicle'),
+        .populate('ownerAssignedTo', 'fullName phone city vehicle')
+        .lean(),
       VehicleTag.countDocuments(filter),
     ]);
+    items.forEach((t) => { if (t.ownerAssignedTo && t.vehicle) t.ownerAssignedTo.vehicle = t.vehicle; });
 
     return {
       items,

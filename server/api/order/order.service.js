@@ -73,8 +73,8 @@ exports.createOrder = async (body, ip) => {
   }
 
   const vehicleNo = normVehicle(vehicle.number);
-  const existingOwner = await VehicleTagUser.findOne({ 'vehicle.number': vehicleNo }).select('tags').lean();
-  if (existingOwner && existingOwner.tags && existingOwner.tags.length > 0) {
+  const existingTag = await VehicleTag.exists({ 'vehicle.number': vehicleNo, status: 'activated' });
+  if (existingTag) {
     throw httpError('A tag is already registered for this vehicle number. Contact support if this is a mistake.', 409);
   }
 
@@ -137,7 +137,7 @@ exports.markPaidAndFulfil = async (order, paymentId) => {
 
   try {
     // 1. owner record
-    let owner = await VehicleTagUser.findOne({ 'vehicle.number': claimed.vehicle.number });
+    let owner = await VehicleTagUser.findOne({ phone: claimed.customer.phone });
     if (!owner) {
       owner = await VehicleTagUser.create({
         fullName: claimed.customer.name,
@@ -145,7 +145,6 @@ exports.markPaidAndFulfil = async (order, paymentId) => {
         encryptedPhone: encryptPhone(claimed.customer.phone),
         email: claimed.customer.email,
         city: claimed.shipping?.city || undefined,
-        vehicle: { number: claimed.vehicle.number, type: claimed.vehicle.type },
       });
     }
 
@@ -158,6 +157,7 @@ exports.markPaidAndFulfil = async (order, paymentId) => {
           $set: {
             status: 'activated',
             ownerAssignedTo: owner._id,
+            vehicle: { number: claimed.vehicle.number, type: claimed.vehicle.type },
             activation: { activatedAt: new Date(), verifiedAt: new Date(), activatedBy: null },
           },
         },

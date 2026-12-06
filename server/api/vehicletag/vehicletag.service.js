@@ -133,6 +133,7 @@ exports.list = async (query, user) => {
                 .lean(),
             VehicleTag.countDocuments(queryObj),
         ]);
+        items.forEach((t) => { if (t.ownerAssignedTo && t.vehicle) t.ownerAssignedTo.vehicle = t.vehicle; });
 
         return {
             items,
@@ -302,26 +303,17 @@ exports.confirmActivation = async (body, user) => {
 
             const encryptedPhone = encryptPhone(phone);
 
+            // One owner account per mobile number. A second QR on the same number adds a vehicle to that
+            // account; it never overwrites the first one (the vehicle lives on the tag).
+            const existingOwner = await VehicleTagUser.findOne({ phone }).session(session);
+            const ownerFields = { encryptedPhone, isActive: true };
+            if (!existingOwner) Object.assign(ownerFields, { fullName, phone, email, city, preferences: { ...preferences } });
             const vehicleTagUser = await VehicleTagUser.findOneAndUpdate(
-                {
-                    $or: [
-                        { phone },
-                        { 'vehicle.number': vehiclePayload.number },
-                    ],
-                },
-                {
-                    fullName,
-                    phone,
-                    encryptedPhone,
-                    email,
-                    city,
-                    vehicle: vehiclePayload,
-                    preferences: { ...preferences },
-                    isActive: true,
-                    $addToSet: { tags: tag._id },
-                },
+                { phone },
+                { $set: ownerFields, $addToSet: { tags: tag._id } },
                 { new: true, upsert: true, setDefaultsOnInsert: true, session }
             );
+            tag.vehicle = vehiclePayload;
 
             tag.status = 'activated';
             if (user.role === 'Affiliate' && !tag.assignedTo) tag.assignedTo = user._id; // vendor who set it up owns the sale
@@ -404,7 +396,7 @@ exports.confirmActivation = async (body, user) => {
                 assignedTo: {
                     fullName: vehicleTagUser.fullName,
                     phone: vehicleTagUser.phone,
-                    vehicle: vehicleTagUser.vehicle,
+                    vehicle: tag.vehicle,
                 },
                 sale: sale?._id || '',
             };
@@ -429,6 +421,9 @@ exports.submitMessage = async (body, user) => {
 
         if (!tag) {
             throw new Error('Tag not found');
+        }
+        if (tag.paused) {
+            throw new Error('This tag is temporarily unavailable');
         }
 
         if (tag.status !== 'activated') {
@@ -476,6 +471,9 @@ exports.requestCallBack = async (body, user) => {
 
         if (!tag) {
             throw new Error('Tag not found');
+        }
+        if (tag.paused) {
+            throw new Error('This tag is temporarily unavailable');
         }
 
         if (tag.status !== 'activated') {
@@ -545,6 +543,9 @@ exports.initiateCall = async (body, user) => {
 
         if (!tag) {
             throw new Error('Tag not found');
+        }
+        if (tag.paused) {
+            throw new Error('This tag is temporarily unavailable');
         }
 
         if (tag.status !== 'activated') {
@@ -732,6 +733,7 @@ exports.getAffiliateTags = async (query, user) => {
                 .lean(),
             VehicleTag.countDocuments(queryObj),
         ]);
+        items.forEach((t) => { if (t.ownerAssignedTo && t.vehicle) t.ownerAssignedTo.vehicle = t.vehicle; });
 
         return {
             items,

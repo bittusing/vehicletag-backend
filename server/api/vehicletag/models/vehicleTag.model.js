@@ -19,6 +19,17 @@ const ActivationSchema = new Schema(
   { _id: false }
 );
 
+const TagVehicleSchema = new Schema(
+  {
+    number: { type: String, trim: true, uppercase: true },
+    type: { type: String, default: 'car' },
+    brand: { type: String, trim: true },
+    model: { type: String, trim: true },
+    color: { type: String, trim: true },
+  },
+  { _id: false }
+);
+
 const VehicleTagSchema = new Schema(
   {
     tagId: {
@@ -74,6 +85,15 @@ const VehicleTagSchema = new Schema(
       type: ActivationSchema,
       default: undefined,
     },
+    // The vehicle this sticker is on. Lives on the tag (not the owner) so one owner can hold many vehicles.
+    vehicle: {
+      type: TagVehicleSchema,
+      default: undefined,
+    },
+    // Owner can pause a tag: the scan page then shows "temporarily unavailable" instead of contact options.
+    paused: { type: Boolean, default: false },
+    lastScanAt: { type: Date },
+    scanCount: { type: Number, default: 0 },
   },
   {
     timestamps: true,
@@ -82,6 +102,7 @@ const VehicleTagSchema = new Schema(
 
 VehicleTagSchema.index({ status: 1, batchName: 1 });
 VehicleTagSchema.index({ createdAt: -1 });
+VehicleTagSchema.index({ ownerAssignedTo: 1 });
 
 module.exports = mongoose.models.VehicleTag || mongoose.model('VehicleTag', VehicleTagSchema);
 

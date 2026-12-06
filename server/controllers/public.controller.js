@@ -64,10 +64,18 @@ const renderTagPage = async (req, res) => {
     });
   }
 
-  const vehicleType = owner.vehicle?.type
-    ? owner.vehicle.type.charAt(0).toUpperCase() + owner.vehicle.type.slice(1)
+  if (tag.paused) {
+    return res.status(200).render('pages/not-found', {
+      pageTitle: 'Temporarily unavailable',
+      message: 'The owner has paused contact for this vehicle. Please try again later.',
+    });
+  }
+  VehicleTag.updateOne({ _id: tag._id }, { $inc: { scanCount: 1 }, $set: { lastScanAt: new Date() } }).catch(() => {});
+
+  const vehicleType = (tag.vehicle || owner.vehicle)?.type
+    ? (tag.vehicle || owner.vehicle).type.charAt(0).toUpperCase() + (tag.vehicle || owner.vehicle).type.slice(1)
     : 'vehicle';
-  const vehicleNumber = owner.vehicle?.number || '';
+  const vehicleNumber = (tag.vehicle || owner.vehicle)?.number || '';
   const vehicleDisplay = formatVehicleNumber(vehicleNumber);
 
   // Decrypt phone number for tel: link (but don't display it)
@@ -118,6 +126,17 @@ const renderTagPage = async (req, res) => {
       brandName: config.brandName || 'VEHICLETAG',
     },
     reasons: VISITOR_REASONS,
+  });
+};
+
+const renderOwnerPortal = (req, res) => {
+  res.render('pages/owner', {
+    pageTitle: 'Owner login — VEHICLETAG',
+    additionalScripts: ['/assets/js/owner.js'],
+    bodyClass: 'owner-page',
+    brandName: config.brandName || 'VEHICLETAG',
+    focusCode: String(req.query.tag || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20),
+    supportEmail: config.support.email || 'Info@digivist.in',
   });
 };
 
@@ -223,6 +242,7 @@ const renderPolicy = (title, content) => (req, res) =>
 
 module.exports = {
   renderTagPage,
+  renderOwnerPortal,
   handleTagMessage,
   handleCallRequest,
   renderThankYou,

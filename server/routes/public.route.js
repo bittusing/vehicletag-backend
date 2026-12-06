@@ -14,6 +14,7 @@ router.get('/r/:shortCode', publicController.renderTagPage);
 router.post('/r/:shortCode/message', publicController.handleTagMessage);
 router.post('/r/:shortCode/call-request', publicController.handleCallRequest);
 
+router.get('/owner', publicController.renderOwnerPortal);
 router.get('/thanks', publicController.renderThankYou);
 router.get('/privacy', publicController.renderPrivacy);
 router.get('/terms', publicController.renderTerms);

@@ -190,8 +190,8 @@ exports.tagVarify = async (tagId, user) => {
             fullName: tag.ownerAssignedTo.fullName,
             phone: tag.ownerAssignedTo.phone,
             email: tag.ownerAssignedTo.email,
-            vehicleNumber: tag.ownerAssignedTo.vehicle.number,
-            vehicleType: tag.ownerAssignedTo.vehicle.type,
+            vehicleNumber: (tag.vehicle || tag.ownerAssignedTo.vehicle || {}).number,
+            vehicleType: (tag.vehicle || tag.ownerAssignedTo.vehicle || {}).type,
             ownerId: tag.ownerAssignedTo._id,
         };
         
